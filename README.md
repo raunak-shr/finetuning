@@ -128,7 +128,16 @@ A clause rarely states its own penalty: in S.197(1) only the last clause, (d), s
 
 The other 35 items come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions. The current plan covers all 20 chapters and 132 sections.
 
-`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON. Requests go out eight at a time (set `WORKERS` to change it) so vLLM can batch them; the rows still come out in plan order. The gold section doesn't come from the model. The script reads it from the fact's label (in S.303, `(2)` and `(2)Proviso` give 303(2); a label with no subsection, such as `main` or `Expl`, gives just the section number, and so does every section lookup), and the prompt tells the model to cite exactly that, as in "Section 303(2) of the BNS". Missing citations and wrong gold sections were the two fixes the v1 review made most often. Once the model knows the section, it tends to put it in the question too, so every prompt except section lookup forbids section numbers in the question. A draft whose question names one is tried again; if all three tries do, the draft is kept and 005c rejects it until it's rewritten.
+`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Requests go out eight at a time (set `WORKERS` to change it) so vLLM can batch them; the rows still come out in plan order. The gold section doesn't come from the model. The script reads it from the fact's label (in S.303, `(2)` and `(2)Proviso` give 303(2); a label with no subsection, such as `main` or `Expl`, gives just the section number, and so does every section lookup), and the prompt tells the model to cite exactly that, as in "Section 303(2) of the BNS". Missing citations and wrong gold sections were the two fixes the v1 review made most often. Once the model knows the section, it tends to put it in the question too, so every prompt except section lookup forbids section numbers in the question.
+
+Each fact gets up to four tries, with temperature going from 0.4 to 0.85 and output capped at 700 tokens. A try is wasted when the JSON doesn't parse (small models sometimes loop on whitespace inside it) or when the draft fails one of these checks:
+
+- the question names a section, in any category except section lookup;
+- the reference answer doesn't cite the gold section;
+- the answer is under 60 characters, or the question over 300;
+- the answer gives a prison term or fine that the section doesn't. Amounts are compared as numbers, so "5,000 rupees", "Rs. 5,000" and "five thousand rupees" match, and "18 years" matches "eighteen years".
+
+The first draft that passes is kept. If none does, the script keeps the one with the fewest problems. A missing citation doesn't count as one, because the script can add it: when the kept draft doesn't cite its gold, it appends "(Section 303(2) of the BNS.)". Anything still wrong goes in the row's `notes` after "FIX:", and the script lists those rows when it finishes.
 
 To draft on Kaggle (2×T4):
 
@@ -139,7 +148,7 @@ LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 W
     python scripts/005b_eval_draft.py data/eval/v2/plan.jsonl data/interim/sections.jsonl data/eval/v2/review_v2.csv
 ```
 
-The review sheet has 210 rows: the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. The 35 template rows come without key points; add them during review. Every row needs a `status` of keep, edit or drop before the set is frozen:
+The review sheet has 210 rows: the 180 planned items plus 30 rows (`M001`–`M030`) for questions written by hand. The M rows are empty unless `MANUAL_ROWS` names an earlier review sheet; then its M rows are copied over with a blank status, so 005c leaves them out until someone reviews them. Every status in a new sheet is blank, so writing it over a reviewed sheet throws that review away. `source_text` holds the fact each question was drafted from, to check the reference answer against. The 35 template rows come without key points; add them during review. Every row needs a `status` of keep, edit or drop before the set is frozen:
 
 ```powershell
 python scripts/005c_eval_freeze.py data/eval/v2/review_v2.csv data/eval/v2/eval.jsonl
