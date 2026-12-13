@@ -11,10 +11,9 @@ finetuning/
 ├── data/
 │   ├── raw/        # source PDFs (not committed if large)
 │   ├── interim/    # parsed sections, IPC mapping, fact inventory
-│   ├── eval/       # frozen eval set + metrics
+│   ├── eval/       # eval plan, review sheet (review.csv) and frozen eval set
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
-│   └── review.csv  # drafted eval questions awaiting review (step 5)
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
 ├── main.py
 ├── pyproject.toml  # managed with uv
@@ -55,7 +54,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `results/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Drafted, in review |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `data/eval/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Drafted, in review |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -122,12 +121,12 @@ The drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreey
 vllm serve mistralai/Mistral-7B-Instruct-v0.3 --dtype half --max-model-len 8192 \
     --tensor-parallel-size 2 --gpu-memory-utilization 0.9
 LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 \
-    python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl results/review.csv
+    python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
 ```
 
 [vllm.log](vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. The script sends one request at a time, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once. Step 7 produces far more text and should send requests concurrently.
 
-[results/review.csv](results/review.csv) is the review sheet: 210 rows, the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. Three scenario drafts failed and are blank: E099 (S.351(3)), E102 (S.278) and E106 (S.187). The 35 template rows have no key points yet. No row has been reviewed: each one needs a `status` of keep, edit or drop, and the manual rows need writing, before the set is frozen with `005c_eval_freeze.py`.
+[data/eval/review.csv](data/eval/review.csv) is the review sheet: 210 rows, the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. Three scenario drafts failed and are blank: E099 (S.351(3)), E102 (S.278) and E106 (S.187). The 35 template rows have no key points yet. No row has been reviewed: each one needs a `status` of keep, edit or drop, and the manual rows need writing, before the set is frozen with `005c_eval_freeze.py`.
 
 ## Models
 

@@ -15,16 +15,29 @@ mapping = [json.loads(l) for l in open(map_path, encoding="utf-8")]
 def offence(f):                              # Chapters V onwards define offences
     return f["section"] >= 63
 
+# A list of clauses states its punishment once, at the end of the last clause: in S.197(1) only (d) carries
+# "shall be punished". Clauses with the same lead-in (context) are one list, so all of them are punished.
+punished_lists = {(f["section"], f["context"]) for f in facts
+                  if f["kind"] == "clause" and f["context"] and "punishment" in f["tags"]}
+
+def punished(f):
+    return "punishment" in f["tags"] or f["kind"] == "clause" and (f["section"], f["context"]) in punished_lists
+
+def has_term(f):
+    """Prison term, life or death; fine-only penalties don't count. Step 4 keeps terms per case, in cases[]."""
+    p = f["punishment"]
+    return bool(p) and (p["life"] or p["death"] or any(c["min_term"] or c["max_term"] for c in p["cases"]))
+
 # category: (target count, which facts qualify)
 CATEGORIES = {
     "section_lookup":  (20, lambda f: f["kind"] == "provision" and f["label"] in ("main", "(1)")),
-    "reverse_lookup":  (25, lambda f: offence(f) and "punishment" in f["tags"] and f["kind"] in ("provision", "clause")),
-    "punishment":      (25, lambda f: bool(f["punishment"]) and (f["punishment"].get("max_term") or f["punishment"].get("min_term")
-                                        or f["punishment"].get("life") or f["punishment"].get("death"))),
+    "reverse_lookup":  (25, lambda f: offence(f) and punished(f) and f["kind"] in ("provision", "clause")),
+    "punishment":      (25, has_term),
     "definition":      (25, lambda f: "definition" in f["tags"]),
-    "scenario":        (30, lambda f: offence(f) and f["kind"] == "illustration"
-                                        or offence(f) and "punishment" in f["tags"] and f["kind"] == "provision"),
-    "exception":       (20, lambda f: f["kind"] in ("exception", "proviso", "explanation")),
+    "scenario":        (30, lambda f: (offence(f) or f["chapter"] == "IV") and f["kind"] == "illustration"   # IV: abetment,
+                                        or offence(f) and punished(f) and f["kind"] == "provision"),        # conspiracy, attempt
+    "exception":       (20, lambda f: f["kind"] in ("exception", "proviso", "explanation")
+                                        or f["chapter"] == "III" and f["kind"] == "illustration"),          # III: general exceptions
 }
 
 used_facts, per_section = set(), Counter()
@@ -54,7 +67,12 @@ def pick(n, pool):
 
 plan = []
 for cat, (n, ok) in CATEGORIES.items():
-    for f in pick(n, [f for f in facts if ok(f)]):
+    pool = [f for f in facts if ok(f)]
+    chosen = pick(n, pool)
+    print(f"{cat:15} {len(pool):4} eligible facts from {len({f['chapter'] for f in pool}):2} chapters -> picked {len(chosen)}")
+    if len(chosen) < n:
+        sys.exit(f"{cat}: only {len(chosen)} of {n} items could be picked; widen the rule or lower the target")
+    for f in chosen:
         plan.append({"category": cat, "source": "llm", "fact_id": f["id"], "section": f["section"],
                      "label": f["label"], "title": f["title"], "chapter": f["chapter"],
                      "fact_text": f["text"], "context": f["context"], "punishment": f["punishment"]})
@@ -82,6 +100,8 @@ for m in rows:
                  "gold": [gold], "question": q, "reference_answer": a, "ipc": ipc, "title": subj})
     if sum(p["category"] == "ipc_confusion" for p in plan) == 20:
         break
+else:
+    sys.exit("ipc_confusion: the mapping table ran out before 20 items were picked")
 
 # Unanswerable: questions the BNS does not cover. The model should say so, not invent a section.
 UNANSWERABLE = [
