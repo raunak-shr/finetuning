@@ -1,3 +1,9 @@
+"""Step 3: read the BNS -> IPC comparison table into one record per row.
+
+python scripts/003_parse_mapping.py "data/raw/COMPARISON SUMMARY BNS to IPC.pdf" data/interim/bns_ipc_map.jsonl
+Merges rows split across pages, expands IPC ranges like "141 to 145" and marks rows with no IPC counterpart (is_new).
+Prints how many of the 358 BNS sections the table covers, IPC cells it could not parse, and rows out of order.
+"""
 import json, re, sys
 import pdfplumber  # pip install pdfplumber
 

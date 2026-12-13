@@ -1,3 +1,9 @@
+"""Step 2: split the BNS PDF into one record per section.
+
+python scripts/002_parse_bns.py "data/raw/BNS- ENG_compressed.pdf" data/interim/sections.jsonl
+Strips running headers, page numbers and the commencement footnote, and fixes quirks of this copy of the PDF.
+Fails unless it finds sections 1-358 in order, each with a non-empty body.
+"""
 import json, re, sys
 import pymupdf  # pip install pymupdf
 

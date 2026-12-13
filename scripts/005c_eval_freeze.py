@@ -1,6 +1,6 @@
 """Step 5c: turn the reviewed sheet into the frozen eval set.
 
-python scripts/eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
+python scripts/005c_eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
 Keeps rows with status keep or edit, checks them, writes eval.jsonl and its SHA-256 to eval.sha256.
 Run it once. After the baselines (step 6) the file must never change: check with --verify.
 """

@@ -1,6 +1,6 @@
 """Step 5b: draft questions for the planned facts, then write a review sheet.
 
-python scripts/eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
+python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
 Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
 Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
 """
@@ -83,4 +83,4 @@ with open(out, "w", newline="", encoding="utf-8-sig") as fh:     # utf-8-sig ope
     w = csv.DictWriter(fh, fieldnames=list(rows[0]))
     w.writeheader()
     w.writerows(rows)
-print(f"Wrote {out}: {len(plan)} drafted + 30 blank manual rows. Review every row, set status, then run eval_freeze.py.")
+print(f"Wrote {out}: {len(plan)} drafted + 30 blank manual rows. Review every row, set status, then run 005c_eval_freeze.py.")

@@ -1,6 +1,6 @@
 """Step 4: build the fact inventory from sections.jsonl.
 
-Rule pass (always):  python scripts/build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl
+Rule pass (always):  python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl
 LLM pass (optional): add --llm to split long units into atomic facts with any OpenAI-compatible server
                      (vLLM on Kaggle; Ollama on the laptop for prompt debugging). Set LLM_BASE and LLM_MODEL.
 

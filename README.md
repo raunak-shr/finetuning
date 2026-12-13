@@ -15,7 +15,7 @@ finetuning/
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 │   └── review.csv  # drafted eval questions awaiting review (step 5)
-├── scripts/        # one script per pipeline step
+├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
 ├── main.py
 ├── pyproject.toml  # managed with uv
 ├── uv.lock
@@ -52,10 +52,10 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | # | Step | Runs on | Script | Output | Status |
 |---|---|---|---|---|---|
 | 1 | Setup | Laptop + Kaggle | — | repo, Kaggle Dataset | Done |
-| 2 | Parse BNS into sections | Laptop | `scripts/parse_bns.py` | `data/interim/sections.jsonl` | Done |
-| 3 | Parse BNS → IPC mapping | Laptop | `scripts/parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
-| 4 | Build fact inventory | Laptop (+ LLM) | `scripts/build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/eval_plan.py`, `eval_draft.py`, `eval_freeze.py` | `data/eval/plan.jsonl`, `results/review.csv` → `data/eval/eval.jsonl`, `metrics.py` | Drafted, in review |
+| 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
+| 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
+| 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `results/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Drafted, in review |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -69,7 +69,7 @@ The eval set (step 5) is written **before** any training data exists, so nothing
 ### Step 2 — parse the BNS
 
 ```powershell
-python scripts/parse_bns.py "data\raw\BNS- ENG_compressed.pdf" data/interim/sections.jsonl
+python scripts/002_parse_bns.py "data\raw\BNS- ENG_compressed.pdf" data/interim/sections.jsonl
 # OK: 358 sections, 20 chapters
 ```
 
@@ -78,7 +78,7 @@ One record per section: `section`, `title`, `chapter`, `chapter_title`, `sub_hea
 ### Step 3 — parse the IPC mapping
 
 ```powershell
-python scripts/parse_mapping.py "data\raw\COMPARISON SUMMARY BNS to IPC.pdf" data/interim/bns_ipc_map.jsonl
+python scripts/003_parse_mapping.py "data\raw\COMPARISON SUMMARY BNS to IPC.pdf" data/interim/bns_ipc_map.jsonl
 # 533 rows | BNS sections covered: 358/358 | missing: []
 ```
 
@@ -87,7 +87,7 @@ One record per table row, kept at subsection level (`103 (1)` → IPC 302). The 
 ### Step 4 — build the fact inventory
 
 ```powershell
-python scripts/build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl
+python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl
 # 1316 facts from 358 sections | lowest section coverage: 100.0%
 ```
 
@@ -103,18 +103,18 @@ LLM answers are saved to `llm_splits.json` next to the output after every call, 
 
 ```powershell
 $env:LLM_BASE="http://localhost:8000/v1"; $env:LLM_MODEL="<model served by vLLM>"
-python scripts/build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl --llm
+python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl --llm
 ```
 
 ### Step 5 — plan and draft the eval set
 
 ```powershell
-python scripts/eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/plan.jsonl
+python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/plan.jsonl
 ```
 
-`eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about: section lookup 20, reverse lookup 25, punishment 25, definition 25, scenario 30, exception 20. The other 35 come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions.
+`005a_eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about: section lookup 20, reverse lookup 25, punishment 25, definition 25, scenario 30, exception 20. The other 35 come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions.
 
-`eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, the gold section(s), and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON.
+`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, the gold section(s), and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON.
 
 The drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreeyanshdas/qwen-3-5-4b-instruct) on 2×T4. To reproduce:
 
@@ -122,12 +122,12 @@ The drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreey
 vllm serve mistralai/Mistral-7B-Instruct-v0.3 --dtype half --max-model-len 8192 \
     --tensor-parallel-size 2 --gpu-memory-utilization 0.9
 LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 \
-    python scripts/eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl results/review.csv
+    python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl results/review.csv
 ```
 
 [vllm.log](vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. The script sends one request at a time, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once. Step 7 produces far more text and should send requests concurrently.
 
-[results/review.csv](results/review.csv) is the review sheet: 210 rows, the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. Three scenario drafts failed and are blank: E099 (S.351(3)), E102 (S.278) and E106 (S.187). The 35 template rows have no key points yet. No row has been reviewed: each one needs a `status` of keep, edit or drop, and the manual rows need writing, before the set is frozen with `eval_freeze.py`.
+[results/review.csv](results/review.csv) is the review sheet: 210 rows, the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. Three scenario drafts failed and are blank: E099 (S.351(3)), E102 (S.278) and E106 (S.187). The 35 template rows have no key points yet. No row has been reviewed: each one needs a `status` of keep, edit or drop, and the manual rows need writing, before the set is frozen with `005c_eval_freeze.py`.
 
 ## Models
 
