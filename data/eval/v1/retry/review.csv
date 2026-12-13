@@ -1,0 +1,36 @@
+﻿id,category,status,question,reference_answer,gold,key_points,fact_id,source_text,notes
+E097,scenario,,"In the city of Indraprastha, a businessman named Ravi purchases a valuable artifact from a seller named Shyam under a bill of sale. Later, it's discovered that Shyam had previously sold the artifact to another buyer, Rakesh, under a different bill of sale. Shyam, in collusion with Ravi, forges the bill of sale to show it was sold to Ravi before it was sold to Rakesh. Which offence is committed and under which section?",Shyam commits forgery under Section 335(A)(iv) by causing it to be believed that the bill of sale was made by or by the authority of a person (Shyam) by whom or by whose authority it was not made (Rakesh).,Section 335(A)(iv),Shyam forged a bill of sale; Shyam colluded with Ravi; The bill of sale was shown to have been made before it was sold to another buyer,S335-F24,"(d) A purchases an estate sold under execution of a decree against B. B, after the seizure of the estate, in collusion with Z, executes a lease of the estate, to Z at a nominal rent and for a long period and dates the lease six months prior to the seizure, with intent to defraud A, and to cause it to be believed that the lease was granted before the seizure. B, though he executes the lease in his own name, commits forgery by antedating it.",
+E099,scenario,,,,351,,S351-F5,"(3) Whoever commits the offence of criminal intimidation by threatening to cause death or grievous hurt, or to cause the destruction of any property by fire, or to cause an offence punishable with death or imprisonment for life, or with imprisonment for a term which may extend to seven years, or to impute unchastity to a woman, shall be punished with imprisonment of either description for a term which may extend to seven years, or with fine, or with both.",
+E102,scenario,,,,278,,S278-F1,"Whoever knowingly sells, or offers or exposes for sale, or issues from a dispensary for medicinal purposes, any drug or medical preparation, as a different drug or medical preparation, shall be punished with imprisonment of either description for a term which may extend to six months, or with fine which may extend to five thousand rupees, or with both.",
+E106,scenario,,,,187,,S187-F1,"Whoever, being employed in any mint lawfully established in India, does any act, or omits what he is legally bound to do, with the intention of causing any coin issued from that mint to be of a different weight or composition from the weight or composition fixed by law, shall be punished with imprisonment of either description for a term which may extend to seven years, and shall also be liable to fine.",
+E124,scenario,,"In the fictional town of Rashtriya Nagar, a man named Ravi, who is not a member of the Indian Army, Naval or Air service, is seen wearing a military-style jacket and carrying a dog tag engraved with 'INDIAN NAVY' in a local café. What offence does Ravi potentially commit and under which section of the Bharatiya Nyaya Sanhita, 2023?","Ravi potentially commits impersonating a soldier, sailor or airman under Section 168 of the Bharatiya Nyaya Sanhita, 2023, as he wears a military-style jacket and carries a dog tag resembling a token used by the Navy with the intention of being believed as a naval officer.",Section 168,"Ravi is not a member of the Indian Army, Naval or Air service; Ravi wears a military-style jacket; Ravi carries a dog tag resembling a Navy token",S168-F1,"Whoever, not being a soldier, sailor or airman in the Army, Naval or Air service of the Government of India, wears any garb or carries any token resembling any garb or token used by such a soldier, sailor or airman with the intention that it may be believed that he is such a soldier, sailor or airman, shall be punished with imprisonment of either description for a term which may extend to three months, or with fine which may extend to two thousand rupees, or with both.",
+M001,,,,,,,,,manual
+M002,,,,,,,,,manual
+M003,,,,,,,,,manual
+M004,,,,,,,,,manual
+M005,,,,,,,,,manual
+M006,,,,,,,,,manual
+M007,,,,,,,,,manual
+M008,,,,,,,,,manual
+M009,,,,,,,,,manual
+M010,,,,,,,,,manual
+M011,,,,,,,,,manual
+M012,,,,,,,,,manual
+M013,,,,,,,,,manual
+M014,,,,,,,,,manual
+M015,,,,,,,,,manual
+M016,,,,,,,,,manual
+M017,,,,,,,,,manual
+M018,,,,,,,,,manual
+M019,,,,,,,,,manual
+M020,,,,,,,,,manual
+M021,,,,,,,,,manual
+M022,,,,,,,,,manual
+M023,,,,,,,,,manual
+M024,,,,,,,,,manual
+M025,,,,,,,,,manual
+M026,,,,,,,,,manual
+M027,,,,,,,,,manual
+M028,,,,,,,,,manual
+M029,,,,,,,,,manual
+M030,,,,,,,,,manual

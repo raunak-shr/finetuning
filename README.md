@@ -11,16 +11,16 @@ finetuning/
 ├── data/
 │   ├── raw/        # source PDFs (not committed if large)
 │   ├── interim/    # parsed sections, IPC mapping, fact inventory
-│   ├── eval/       # one folder per eval set: plan, review sheet, frozen set and hash
+│   ├── eval/       # one folder per eval set: plan, review sheets, frozen set and hash, vLLM log
 │   │   ├── v1/     # first eval set, retired (see step 5)
-│   │   └── v2/     # current eval set, drafted and in review
+│   │   ├── v2/     # first draft of the current plan, replaced by v3 before freezing
+│   │   └── v3/     # current eval set, drafted and in review
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
 ├── main.py
 ├── pyproject.toml  # managed with uv
-├── uv.lock
-└── vllm.log        # vLLM server log from the v1 eval drafting run (step 5)
+└── uv.lock
 ```
 
 ## Source data
@@ -56,7 +56,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v2/plan.jsonl`, `data/eval/v2/review_v2.csv` → `data/eval/v2/eval.jsonl`, `005d_metrics.py` | v2 drafted, in review (v1 retired) |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl`, `005d_metrics.py` | v3 drafted, in review (v1 retired, v2 replaced) |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -110,7 +110,7 @@ python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts
 ### Step 5 — plan, draft and freeze the eval set
 
 ```powershell
-python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/v2/plan.jsonl
+python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/v3/plan.jsonl
 ```
 
 `005a_eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about. Each category draws from the facts that pass a rule on the step 4 fields:
@@ -144,28 +144,61 @@ To draft on Kaggle (2×T4):
 ```bash
 vllm serve mistralai/Mistral-7B-Instruct-v0.3 --dtype half --max-model-len 8192 \
     --tensor-parallel-size 2 --gpu-memory-utilization 0.9
-LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 WORKERS=8 \
-    python scripts/005b_eval_draft.py data/eval/v2/plan.jsonl data/interim/sections.jsonl data/eval/v2/review_v2.csv
+LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 WORKERS=32 \
+MANUAL_ROWS=data/eval/v2/review_v2.csv \
+    python scripts/005b_eval_draft.py data/eval/v3/plan.jsonl data/interim/sections.jsonl data/eval/v3/review_v3.csv
 ```
+
+With `--max-model-len 8192` the two T4s hold 89,088 tokens of KV cache. The longest prompt in the plan is about 2,100 tokens, and a draft adds at most 700, so 32 requests fit at once. Run a handful of items first: if the server rejects the JSON schema, every row comes back "FIX: draft failed".
 
 The review sheet has 210 rows: the 180 planned items plus 30 rows (`M001`–`M030`) for questions written by hand. The M rows are empty unless `MANUAL_ROWS` names an earlier review sheet; then its M rows are copied over with a blank status, so 005c leaves them out until someone reviews them. Every status in a new sheet is blank, so writing it over a reviewed sheet throws that review away. `source_text` holds the fact each question was drafted from, to check the reference answer against. The 35 template rows come without key points; add them during review. Every row needs a `status` of keep, edit or drop before the set is frozen:
 
 ```powershell
-python scripts/005c_eval_freeze.py data/eval/v2/review_v2.csv data/eval/v2/eval.jsonl
-python scripts/005c_eval_freeze.py --verify data/eval/v2/eval.jsonl   # before every scoring run
+python scripts/005c_eval_freeze.py data/eval/v3/review_v3.csv data/eval/v3/eval.jsonl
+python scripts/005c_eval_freeze.py --verify data/eval/v3/eval.jsonl   # before every scoring run
 ```
 
 `005c_eval_freeze.py` keeps the rows marked keep or edit and writes nothing if any of them fails a check: an unknown category, an empty question or answer, a missing gold section, a gold that isn't a BNS section like 303 or 303(2), an unanswerable item with a gold section, a question that names a section number (allowed only in section lookups, and in IPC-confusion and unanswerable questions, which name an IPC or nonexistent section on purpose), or a duplicate question. It saves the SHA-256 of `eval.jsonl` to `eval.sha256`. Once the baselines (step 6) have run, the file must not change.
 
-The v2 drafts came back from Kaggle with no blank rows, a gold on every row that matches its label, and a reference answer that cites its gold. Every row of `data/eval/v2/review_v2.csv` already has a status: 137 keep and 73 edit. The edits are 43 automatic fixes and the 30 M rows, which Claude wrote from the BNS text and marked "review before keeping". Before the set can be frozen, 59 questions need rewriting because they name their own section: 18 of 25 punishment, 21 of 25 definition and all 20 exception drafts (v1 had 2, 8 and 15). They were drafted before 005b forbade section numbers in questions, and 005c now rejects them. 15 questions also copy eight or more consecutive words from the Act, which makes them easier for RAG to look up, and the 35 template rows still have no key points.
+Each folder under `data/eval/` uses the same file names:
+
+| File | What it is | v1 | v2 | v3 |
+|---|---|---|---|---|
+| `plan.jsonl` | the 180 items 005a picked | yes | yes | yes, a copy of v2's |
+| `review_before_fill.csv` | the review sheet exactly as 005b wrote it | yes | no | yes |
+| `review_v1.csv` … `review_v3.csv` | the same sheet with the review's edits | yes | yes | yes |
+| `eval.jsonl`, `eval.sha256` | the frozen set and its hash | yes | no | not yet |
+| `vllm.log` | the vLLM server log from the drafting run | yes | no | yes |
+
+`data/eval/v3/` is the current set. It has the same plan as v2, redrafted on Kaggle with the checks above and 32 requests at a time. Its `vllm.log` covers a six-item test and the full run: 297 requests, all HTTP 200. The full run took about four minutes, generation ran at 200–300 tokens/s, and 58% of prompt tokens came from the prefix cache. 117 of the 145 drafts passed every check. Of the other 28, 27 named their own section and one question ran to 396 characters, past the 300 limit. Questions naming their section, compared with v2:
+
+| Category | v2 | v3 as drafted |
+|---|---|---|
+| Punishment | 18 of 25 | 3 |
+| Definition | 21 of 25 | 10 |
+| Scenario | 0 of 30 | 1 |
+| Exception | 20 of 20 | 13 |
+
+In `review_v3.csv`, Claude rewrote those 28 questions so that none names a section, runs past 40 words or copies eight words in a row from the Act. Four of their reference answers were wrong and were rewritten too: E073 gave S.158's punishment to the escaped prisoner, when S.158 punishes whoever helps the escape; E095 joined the two ways of committing criminal trespass with "and then"; E099's scenario had no threat of Divine displeasure, which S.354 needs; and E140 only said when a person does not aid an act. The 28 rows have status edit and a note ending "Review before keeping". All other statuses are blank, including the 30 M rows copied from v2. With every drafted row marked keep, 005c accepts all 180 items.
+
+Before the set is frozen, every row needs a status. These need a look too:
+
+- 18 questions run past 40 words, and 13 copy eight or more consecutive words from the Act, which makes them easier for RAG to look up;
+- E097, E119 and E124 name people A or Z, which the prompt forbids, and E108 asks its question before giving the facts;
+- 10 rows have more than three key points, and the 35 template rows have none;
+- E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section. Their notes say so.
+
+#### The second eval set (v2), replaced
+
+`data/eval/v2/` holds the current plan and the review sheet from its first drafting run. The drafts came back with no blank rows, a gold on every row that matches its label, and a reference answer that cites its gold. The sheet has 137 rows marked keep and 73 marked edit: 43 automatic fixes and the 30 M rows, which Claude wrote from the BNS text and marked "review before keeping". 59 questions named their own section: 18 of 25 punishment, 21 of 25 definition and all 20 exception drafts (v1 had 2, 8 and 15). They were drafted before 005b forbade section numbers in questions. The plan was redrafted with the checks in 005b instead of fixing them by hand, and that redraft is v3. The repo has no server log from the v2 run.
 
 #### The first eval set (v1), retired
 
 `data/eval/v1/` holds the first eval set: the plan it was drafted from, its review sheet (`review_v1.csv`), and the frozen `eval.jsonl` (210 items) with its hash, which `--verify` still accepts. It was retired before any baseline ran because of a bug in the punishment rule. The rule read `max_term` and `min_term` from the top level of a fact's punishment, but step 4 stores them per case, so only life or death penalties qualified: 78 eligible facts instead of 398, and all 25 punishment questions were about life or death. Fixing the rules changed most of the plan. 67 of the 180 items are in both plans, and 19 of the 25 punishment items are now term-only.
 
-The v1 drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreeyanshdas/qwen-3-5-4b-instruct). [vllm.log](vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. 005b sent one request at a time then, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once.
+The v1 drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreeyanshdas/qwen-3-5-4b-instruct). [data/eval/v1/vllm.log](data/eval/v1/vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. 005b sent one request at a time then, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once.
 
-No v1 row was dropped in review: 132 were kept and 78 edited. 32 of the edits added a missing section citation to the reference answer, and 12 corrected the gold section. Three scenario drafts failed (E099, E102, E106), and the 30 manual rows were written by Claude from the BNS text rather than by hand. All 33 still carry the note "review before keeping".
+No v1 row was dropped in review: 132 were kept and 78 edited. 32 of the edits added a missing section citation to the reference answer, and 12 corrected the gold section. Three scenario drafts failed (E099, E102, E106), and the 30 manual rows were written by Claude from the BNS text rather than by hand. All 33 still carry the note "review before keeping". `data/eval/v1/retry/` holds a second try at five scenario items with the old script: E099, E102 and E106 failed again, and E124's question in `review_v1.csv` comes from it.
 
 ## Models
 

@@ -1,6 +1,6 @@
 """Step 5b: draft questions for the planned facts, then write a review sheet.
 
-python scripts/005b_eval_draft.py data/eval/v2/plan.jsonl data/interim/sections.jsonl data/eval/v2/review_v2.csv
+python scripts/005b_eval_draft.py data/eval/v3/plan.jsonl data/interim/sections.jsonl data/eval/v3/review_v3.csv
 Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
 Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
 WORKERS (default 8) sets how many requests run at once. MANUAL_ROWS names an earlier review sheet to copy the M rows from.
