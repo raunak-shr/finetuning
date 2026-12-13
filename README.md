@@ -14,7 +14,7 @@ finetuning/
 │   ├── eval/       # one folder per eval set: plan, review sheets, frozen set and hash, vLLM log
 │   │   ├── v1/     # first eval set, retired (see step 5)
 │   │   ├── v2/     # first draft of the current plan, replaced by v3 before freezing
-│   │   └── v3/     # current eval set, drafted and in review
+│   │   └── v3/     # current eval set, reviewed, not yet frozen
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
@@ -56,7 +56,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl`, `005d_metrics.py` | v3 drafted, in review (v1 retired, v2 replaced) |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl`, `005d_metrics.py` | v3 reviewed, ready to freeze (v1 retired, v2 replaced) |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -179,13 +179,15 @@ Each folder under `data/eval/` uses the same file names:
 | Scenario | 0 of 30 | 1 |
 | Exception | 20 of 20 | 13 |
 
-In `review_v3.csv`, Claude rewrote those 28 questions so that none names a section, runs past 40 words or copies eight words in a row from the Act. Four of their reference answers were wrong and were rewritten too: E073 gave S.158's punishment to the escaped prisoner, when S.158 punishes whoever helps the escape; E095 joined the two ways of committing criminal trespass with "and then"; E099's scenario had no threat of Divine displeasure, which S.354 needs; and E140 only said when a person does not aid an act. Claude also rewrote E097, E119 and E124, which named people A, X, Y or Z although the prompt forbids A, B and Z, and E108, which asked its question before giving the facts. All 32 rows have status edit and a note ending "Review before keeping". All other statuses are blank, including the 30 M rows copied from v2. With every drafted row marked keep, 005c accepts all 180 items.
+In `review_v3.csv`, Claude rewrote those 28 questions so that none names a section, runs past 40 words or copies eight words in a row from the Act. Four of their reference answers were wrong and were rewritten too: E073 gave S.158's punishment to the escaped prisoner, when S.158 punishes whoever helps the escape; E095 joined the two ways of committing criminal trespass with "and then"; E099's scenario had no threat of Divine displeasure, which S.354 needs; and E140 only said when a person does not aid an act. Claude also rewrote E097, E119 and E124, which named people A, X, Y or Z although the prompt forbids A, B and Z, and E108, which asked its question before giving the facts.
 
-Before the set is frozen, every row needs a status. These need a look too:
+Claude then checked all 210 rows against the text of their sections and set every status: 155 edit, 55 keep, none dropped. A row is marked edit when its question, answer, key points or gold differ from what 005b drafted (for the M rows, from the v2 copy), and its note says what changed. That pass:
 
-- 17 questions run past 40 words, and 13 copy eight or more consecutive words from the Act, which makes them easier for RAG to look up;
-- 10 rows have more than three key points, and the 35 template rows have none;
-- E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section. Their notes say so.
+- rewrote 49 drafted questions and 16 template questions. They include the 17 that ran past 40 words and the 13 that copied eight or more consecutive words from the Act, which made them easier for RAG to look up (E031 and E041 did both). Scenarios that named people with letters, reused the section's own illustration or left out a fact the offence needs got new facts;
+- fixed 53 reference answers. Some were wrong on the law: E134 said temporary employment takes property out of a person's possession, the opposite of the Explanation to S.3(3); E145 said any foreign citizen can be tried for acts abroad, but S.1(5) reaches foreigners only on Indian ships or aircraft or for attacks on computers in India; E111 called recruiting and arming followers waging war, which S.149 treats as preparing to wage it; E012 made the public servant the one bound to produce the document; E014 gave S.160's fine as an alternative to prison when it is added to it;
+- rewrote the key points on 122 rows so that each lists one to three things a correct answer must say. Scenario key points that repeated facts from the question now list the legal elements, rows with four to seven points were cut to three, and the 35 template rows got key points for the first time.
+
+005c freezes all 210 rows from the reviewed sheet (tested to a scratch file; `eval.jsonl` is not written yet). E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section; their notes say so. The statuses come from Claude's review, not a person's, so read the edit notes before freezing.
 
 #### The second eval set (v2), replaced
 
@@ -216,7 +218,7 @@ The judge and the eval drafter come from different families than the Qwen genera
 
 ## Evaluation
 
-The eval set has 150–200 hand-reviewed questions across all 20 chapters, frozen with a SHA-256 hash before any baseline runs.
+The eval set has 210 questions across all 20 chapters, each checked against the text of its section, frozen with a SHA-256 hash before any baseline runs.
 
 | Category | Example |
 |---|---|
