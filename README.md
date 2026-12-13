@@ -12,13 +12,14 @@ finetuning/
 │   ├── raw/        # source PDFs (not committed if large)
 │   ├── interim/    # parsed sections, IPC mapping, fact inventory
 │   ├── eval/       # eval plan, review sheet (review.csv) and frozen eval set
+│   │   └── v1/     # first eval set, retired (see step 5)
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
 ├── main.py
 ├── pyproject.toml  # managed with uv
 ├── uv.lock
-└── vllm.log        # vLLM server log from the step 5 drafting run
+└── vllm.log        # vLLM server log from the v1 eval drafting run (step 5)
 ```
 
 ## Source data
@@ -54,7 +55,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `data/eval/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Drafted, in review |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `data/eval/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Plan rebuilt, to draft (v1 retired) |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -105,28 +106,56 @@ $env:LLM_BASE="http://localhost:8000/v1"; $env:LLM_MODEL="<model served by vLLM>
 python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts.jsonl --llm
 ```
 
-### Step 5 — plan and draft the eval set
+### Step 5 — plan, draft and freeze the eval set
 
 ```powershell
 python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/plan.jsonl
 ```
 
-`005a_eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about: section lookup 20, reverse lookup 25, punishment 25, definition 25, scenario 30, exception 20. The other 35 come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions.
+`005a_eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about. Each category draws from the facts that pass a rule on the step 4 fields:
 
-`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, the gold section(s), and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON.
+| Category | Items | Eligible facts | A fact qualifies if it is… |
+|---|---|---|---|
+| Section lookup | 20 | 346 | the opening provision of a section (label `main` or `(1)`) |
+| Reverse lookup | 25 | 464 | a provision or clause in an offence section (S.63 onwards) that carries a punishment |
+| Punishment | 25 | 398 | a penalty with a prison term, life or death; fine-only penalties don't count |
+| Definition | 25 | 99 | tagged `definition` ("is said to", `"X" means`) |
+| Scenario | 30 | 545 | an illustration in an offence section or in Chapter IV (abetment, conspiracy, attempt), or a punished provision in an offence section |
+| Exception | 20 | 263 | an exception, proviso or explanation, or an illustration in Chapter III (general exceptions) |
 
-The drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreeyanshdas/qwen-3-5-4b-instruct) on 2×T4. To reproduce:
+A clause rarely states its own penalty: in S.197(1) only the last clause, (d), says "shall be punished". Clauses with the same lead-in count as one list, so all four carry the punishment. Categories are filled in the order of the table and a fact is used only once. Within a category the picks rotate through the chapters, so every chapter with an eligible fact is represented. The script prints how many facts each category can draw from, and stops if a category can't reach its target.
+
+The other 35 items come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions. The current plan covers all 20 chapters and 132 sections.
+
+`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, the gold section(s), and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON. Requests go out eight at a time (set `WORKERS` to change it) so vLLM can batch them; the rows still come out in plan order. The prompt asks for citations written as "Section 303(2) of the BNS" and for gold sections as bare numbers, the two fixes the v1 review had to make most often.
+
+To draft on Kaggle (2×T4):
 
 ```bash
 vllm serve mistralai/Mistral-7B-Instruct-v0.3 --dtype half --max-model-len 8192 \
     --tensor-parallel-size 2 --gpu-memory-utilization 0.9
-LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 \
+LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 WORKERS=8 \
     python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
 ```
 
-[vllm.log](vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. The script sends one request at a time, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once. Step 7 produces far more text and should send requests concurrently.
+The review sheet has 210 rows: the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. The 35 template rows come without key points; add them during review. Every row needs a `status` of keep, edit or drop before the set is frozen:
 
-[data/eval/review.csv](data/eval/review.csv) is the review sheet: 210 rows, the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. Three scenario drafts failed and are blank: E099 (S.351(3)), E102 (S.278) and E106 (S.187). The 35 template rows have no key points yet. No row has been reviewed: each one needs a `status` of keep, edit or drop, and the manual rows need writing, before the set is frozen with `005c_eval_freeze.py`.
+```powershell
+python scripts/005c_eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
+python scripts/005c_eval_freeze.py --verify data/eval/eval.jsonl   # before every scoring run
+```
+
+`005c_eval_freeze.py` keeps the rows marked keep or edit and writes nothing if any of them fails a check: an unknown category, an empty question or answer, a missing gold section, a gold that isn't a BNS section like 303 or 303(2), an unanswerable item with a gold section, a reverse-lookup or scenario question that names its section, or a duplicate question. It saves the SHA-256 of `eval.jsonl` to `eval.sha256`. Once the baselines (step 6) have run, the file must not change.
+
+The new plan hasn't been drafted yet. Until it is, `data/eval/review.csv` is a copy of the v1 sheet, and the next 005b run overwrites it.
+
+#### The first eval set (v1), retired
+
+`data/eval/v1/` holds the first eval set: the plan it was drafted from, its review sheet (`review_v1.csv`), and the frozen `eval.jsonl` (210 items) with its hash, which `--verify` still accepts. It was retired before any baseline ran because of a bug in the punishment rule. The rule read `max_term` and `min_term` from the top level of a fact's punishment, but step 4 stores them per case, so only life or death penalties qualified: 78 eligible facts instead of 398, and all 25 punishment questions were about life or death. Fixing the rules changed most of the plan. 67 of the 180 items are in both plans, and 19 of the 25 punishment items are now term-only.
+
+The v1 drafts were made in the [Kaggle notebook](https://www.kaggle.com/code/shreeyanshdas/qwen-3-5-4b-instruct). [vllm.log](vllm.log) is the server log from that run, on vLLM 0.35.0. The weights ship in bf16 and were cast to fp16 for the T4s. Each GPU held 6.76 GiB of weights, which left room for 89,088 tokens of KV cache. The server answered 154 chat requests, all with HTTP 200, and the drafting took about 64 minutes. 005b sent one request at a time then, so generation ran at 16–22 tokens/s while the cache could have held about ten full-length requests at once.
+
+No v1 row was dropped in review: 132 were kept and 78 edited. 32 of the edits added a missing section citation to the reference answer, and 12 corrected the gold section. Three scenario drafts failed (E099, E102, E106), and the 30 manual rows were written by Claude from the BNS text rather than by hand. All 33 still carry the note "review before keeping".
 
 ## Models
 
@@ -137,7 +166,7 @@ These picks may change until the experiment is complete.
 | **Prompt debugging** | [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B) ([`qwen3.5:4b`](https://ollama.com/library/qwen3.5) in Ollama) | Laptop, Ollama |
 | **Generator** (fact splitting, Q&A) | A Qwen ~27B instruct in 4-bit AWQ/GPTQ, such as [Qwen3.5-27B-GPTQ-Int4](https://huggingface.co/Qwen/Qwen3.5-27B-GPTQ-Int4) | Kaggle, vLLM on both T4s |
 | **Student** (the model being fine-tuned) | [Qwen3.5 4B instruct](https://huggingface.co/Qwen/Qwen3.5-4B) | Kaggle, Unsloth |
-| **Eval drafting** (eval Q&A pairs, [step 5](#step-5--plan-and-draft-the-eval-set)) | [Mistral-7B-Instruct-v0.3](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3), fp16 | Kaggle, vLLM on both T4s |
+| **Eval drafting** (eval Q&A pairs, [step 5](#step-5--plan-draft-and-freeze-the-eval-set)) | [Mistral-7B-Instruct-v0.3](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3), fp16 | Kaggle, vLLM on both T4s |
 | **Judge** | [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) | Kaggle, vLLM |
 | **Embeddings** (RAG, dedup, leak check) | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | Kaggle or laptop |
 
