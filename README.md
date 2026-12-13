@@ -179,12 +179,11 @@ Each folder under `data/eval/` uses the same file names:
 | Scenario | 0 of 30 | 1 |
 | Exception | 20 of 20 | 13 |
 
-In `review_v3.csv`, Claude rewrote those 28 questions so that none names a section, runs past 40 words or copies eight words in a row from the Act. Four of their reference answers were wrong and were rewritten too: E073 gave S.158's punishment to the escaped prisoner, when S.158 punishes whoever helps the escape; E095 joined the two ways of committing criminal trespass with "and then"; E099's scenario had no threat of Divine displeasure, which S.354 needs; and E140 only said when a person does not aid an act. The 28 rows have status edit and a note ending "Review before keeping". All other statuses are blank, including the 30 M rows copied from v2. With every drafted row marked keep, 005c accepts all 180 items.
+In `review_v3.csv`, Claude rewrote those 28 questions so that none names a section, runs past 40 words or copies eight words in a row from the Act. Four of their reference answers were wrong and were rewritten too: E073 gave S.158's punishment to the escaped prisoner, when S.158 punishes whoever helps the escape; E095 joined the two ways of committing criminal trespass with "and then"; E099's scenario had no threat of Divine displeasure, which S.354 needs; and E140 only said when a person does not aid an act. Claude also rewrote E097, E119 and E124, which named people A, X, Y or Z although the prompt forbids A, B and Z, and E108, which asked its question before giving the facts. All 32 rows have status edit and a note ending "Review before keeping". All other statuses are blank, including the 30 M rows copied from v2. With every drafted row marked keep, 005c accepts all 180 items.
 
 Before the set is frozen, every row needs a status. These need a look too:
 
-- 18 questions run past 40 words, and 13 copy eight or more consecutive words from the Act, which makes them easier for RAG to look up;
-- E097, E119 and E124 name people A or Z, which the prompt forbids, and E108 asks its question before giving the facts;
+- 17 questions run past 40 words, and 13 copy eight or more consecutive words from the Act, which makes them easier for RAG to look up;
 - 10 rows have more than three key points, and the 35 template rows have none;
 - E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section. Their notes say so.
 
