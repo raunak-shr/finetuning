@@ -11,8 +11,9 @@ finetuning/
 ├── data/
 │   ├── raw/        # source PDFs (not committed if large)
 │   ├── interim/    # parsed sections, IPC mapping, fact inventory
-│   ├── eval/       # eval plan, review sheet (review.csv) and frozen eval set
-│   │   └── v1/     # first eval set, retired (see step 5)
+│   ├── eval/       # one folder per eval set: plan, review sheet, frozen set and hash
+│   │   ├── v1/     # first eval set, retired (see step 5)
+│   │   └── v2/     # current eval set, drafted and in review
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
@@ -55,7 +56,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/plan.jsonl`, `data/eval/review.csv` → `data/eval/eval.jsonl`, `005d_metrics.py` | Plan rebuilt, to draft (v1 retired) |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v2/plan.jsonl`, `data/eval/v2/review_v2.csv` → `data/eval/v2/eval.jsonl`, `005d_metrics.py` | v2 drafted, in review (v1 retired) |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -109,7 +110,7 @@ python scripts/004_build_facts.py data/interim/sections.jsonl data/interim/facts
 ### Step 5 — plan, draft and freeze the eval set
 
 ```powershell
-python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/plan.jsonl
+python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/v2/plan.jsonl
 ```
 
 `005a_eval_plan.py` picks 180 items with a fixed seed (42) and at most two per section. 145 are facts for a model to write questions about. Each category draws from the facts that pass a rule on the step 4 fields:
@@ -127,7 +128,7 @@ A clause rarely states its own penalty: in S.197(1) only the last clause, (d), s
 
 The other 35 items come from templates: 20 IPC → BNS confusion questions built from the mapping table, and 15 fixed unanswerable questions. The current plan covers all 20 chapters and 132 sections.
 
-`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON. Requests go out eight at a time (set `WORKERS` to change it) so vLLM can batch them; the rows still come out in plan order. The gold section doesn't come from the model. The script reads it from the fact's label (in S.303, `(2)` and `(2)Proviso` give 303(2); a label with no subsection, such as `main` or `Expl`, gives just the section number, and so does every section lookup), and the prompt tells the model to cite exactly that, as in "Section 303(2) of the BNS". Missing citations and wrong gold sections were the two fixes the v1 review made most often.
+`005b_eval_draft.py` sends each of the 145 facts, with the full text of its section, to **Mistral-7B-Instruct-v0.3** (`mistralai/Mistral-7B-Instruct-v0.3`) and gets back JSON with a question, a reference answer of 1–3 sentences, and 1–3 key points a correct answer must contain. Mistral is a different family from the Qwen model that will generate the training data, so the test questions aren't written in the training data's style. Each draft gets up to three tries, with temperature going from 0.4 to 0.8 and output capped at 700 tokens, because small models sometimes loop on whitespace inside the JSON. Requests go out eight at a time (set `WORKERS` to change it) so vLLM can batch them; the rows still come out in plan order. The gold section doesn't come from the model. The script reads it from the fact's label (in S.303, `(2)` and `(2)Proviso` give 303(2); a label with no subsection, such as `main` or `Expl`, gives just the section number, and so does every section lookup), and the prompt tells the model to cite exactly that, as in "Section 303(2) of the BNS". Missing citations and wrong gold sections were the two fixes the v1 review made most often. Once the model knows the section, it tends to put it in the question too, so every prompt except section lookup forbids section numbers in the question. A draft whose question names one is tried again; if all three tries do, the draft is kept and 005c rejects it until it's rewritten.
 
 To draft on Kaggle (2×T4):
 
@@ -135,19 +136,19 @@ To draft on Kaggle (2×T4):
 vllm serve mistralai/Mistral-7B-Instruct-v0.3 --dtype half --max-model-len 8192 \
     --tensor-parallel-size 2 --gpu-memory-utilization 0.9
 LLM_BASE=http://localhost:8000/v1 LLM_MODEL=mistralai/Mistral-7B-Instruct-v0.3 WORKERS=8 \
-    python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
+    python scripts/005b_eval_draft.py data/eval/v2/plan.jsonl data/interim/sections.jsonl data/eval/v2/review_v2.csv
 ```
 
 The review sheet has 210 rows: the 180 planned items plus 30 empty rows (`M001`–`M030`) for questions written by hand. `source_text` holds the fact each question was drafted from, to check the reference answer against. The 35 template rows come without key points; add them during review. Every row needs a `status` of keep, edit or drop before the set is frozen:
 
 ```powershell
-python scripts/005c_eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
-python scripts/005c_eval_freeze.py --verify data/eval/eval.jsonl   # before every scoring run
+python scripts/005c_eval_freeze.py data/eval/v2/review_v2.csv data/eval/v2/eval.jsonl
+python scripts/005c_eval_freeze.py --verify data/eval/v2/eval.jsonl   # before every scoring run
 ```
 
-`005c_eval_freeze.py` keeps the rows marked keep or edit and writes nothing if any of them fails a check: an unknown category, an empty question or answer, a missing gold section, a gold that isn't a BNS section like 303 or 303(2), an unanswerable item with a gold section, a reverse-lookup or scenario question that names its section, or a duplicate question. It saves the SHA-256 of `eval.jsonl` to `eval.sha256`. Once the baselines (step 6) have run, the file must not change.
+`005c_eval_freeze.py` keeps the rows marked keep or edit and writes nothing if any of them fails a check: an unknown category, an empty question or answer, a missing gold section, a gold that isn't a BNS section like 303 or 303(2), an unanswerable item with a gold section, a question that names a section number (allowed only in section lookups, and in IPC-confusion and unanswerable questions, which name an IPC or nonexistent section on purpose), or a duplicate question. It saves the SHA-256 of `eval.jsonl` to `eval.sha256`. Once the baselines (step 6) have run, the file must not change.
 
-The new plan hasn't been drafted yet. Until it is, `data/eval/review.csv` is a copy of the v1 sheet, and the next 005b run overwrites it.
+The v2 drafts came back from Kaggle with no blank rows, a gold on every row that matches its label, and a reference answer that cites its gold. Every row of `data/eval/v2/review_v2.csv` already has a status: 137 keep and 73 edit. The edits are 43 automatic fixes and the 30 M rows, which Claude wrote from the BNS text and marked "review before keeping". Before the set can be frozen, 59 questions need rewriting because they name their own section: 18 of 25 punishment, 21 of 25 definition and all 20 exception drafts (v1 had 2, 8 and 15). They were drafted before 005b forbade section numbers in questions, and 005c now rejects them. 15 questions also copy eight or more consecutive words from the Act, which makes them easier for RAG to look up, and the 35 template rows still have no key points.
 
 #### The first eval set (v1), retired
 

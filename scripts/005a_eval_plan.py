@@ -1,6 +1,6 @@
 """Step 5a: pick which facts the eval set will test, spread across chapters and categories.
 
-python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/plan.jsonl
+python scripts/005a_eval_plan.py data/interim/facts.jsonl data/interim/bns_ipc_map.jsonl data/eval/v2/plan.jsonl
 """
 import json, random, sys
 from collections import Counter

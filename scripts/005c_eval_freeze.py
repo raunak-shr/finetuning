@@ -1,6 +1,6 @@
 """Step 5c: turn the reviewed sheet into the frozen eval set.
 
-python scripts/005c_eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
+python scripts/005c_eval_freeze.py data/eval/v2/review_v2.csv data/eval/v2/eval.jsonl
 Keeps rows with status keep or edit, checks them, writes eval.jsonl and its SHA-256 to eval.sha256.
 Run it once. After the baselines (step 6) the file must never change: check with --verify.
 """
@@ -39,7 +39,9 @@ with open(src, encoding="utf-8-sig") as fh:
         for g in gold:
             if not re.fullmatch(r"\d{1,3}(\([0-9A-Za-z]+\))*", g) or not 1 <= int(re.match(r"\d+", g).group()) <= 358:
                 problems.append(f"{rid}: gold '{g}' is not a BNS section like 303 or 303(2)")
-        if cat in ("reverse_lookup", "scenario") and re.search(r"\bsection\s*\d", r["question"], re.I):
+        # only section lookups ask about a section by number; IPC-confusion and unanswerable questions name an
+        # IPC or nonexistent section on purpose. Anywhere else the number gives the answer away.
+        if cat not in ("section_lookup", "ipc_confusion", "unanswerable") and re.search(r"\bsection\s*\d", r["question"], re.I):
             problems.append(f"{rid}: {cat} question gives away a section number")
         items.append({"id": rid, "category": cat, "question": r["question"].strip(),
                       "reference_answer": r["reference_answer"].strip(), "gold": gold,

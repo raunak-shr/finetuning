@@ -1,6 +1,6 @@
 """Step 5b: draft questions for the planned facts, then write a review sheet.
 
-python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
+python scripts/005b_eval_draft.py data/eval/v2/plan.jsonl data/interim/sections.jsonl data/eval/v2/review_v2.csv
 Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
 Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
 """
@@ -16,6 +16,7 @@ sections = {s["section"]: s for s in (json.loads(l) for l in open(sections_path,
 
 STYLE = ("Write the way a law student, police officer or citizen would actually ask: plain words, no statute "
          "wording copied, under 40 words. ")
+NAMES_SECTION = re.compile(r"\bsection\s*\d", re.I)     # same test 005c applies
 HOW = {
     "section_lookup": "Ask what Section {sec} of the BNS deals with. The answer gives the subject in one or two sentences.",
     "reverse_lookup": "Describe the conduct in everyday words and ask which BNS section makes it an offence. "
@@ -44,24 +45,33 @@ SCHEMA = {"type": "object", "required": ["question", "reference_answer", "key_po
 def draft(p):
     sec = sections[p["section"]]
     cite = f"Section {gold_of(p)} of the BNS"
+    rule = "" if p["category"] == "section_lookup" else \
+        "The question must not mention any section number; only the reference answer cites the section. "
     prompt = (f"You are writing one exam question to test knowledge of the Bharatiya Nyaya Sanhita, 2023 (BNS).\n\n"
               f"Section {sec['section']}: {sec['title']}\nFull section text:\n{sec['text'][:6000]}\n\n"
               f"Fact to test (label {p['label']}):\n{p['fact_text']}\n"
               + (f"Lead-in for this clause: {p['context']}\n" if p.get("context") else "")
-              + f"\nTask: {HOW[p['category']].format(sec=sec['section'])} {STYLE}\n"
+              + f"\nTask: {HOW[p['category']].format(sec=sec['section'])} {STYLE}{rule}\n"
               f"The reference answer is 1-3 sentences, correct only according to the section text, and must cite it exactly as "
               f"'{cite}'. Do not cite any other section number. "
               f"'key_points' lists 1-3 short facts any correct answer must contain.")
-    last = None
+    last, leaky = None, None
     for attempt in range(3):                     # small models sometimes loop on whitespace inside the JSON
         r = client.chat.completions.create(
             model=MODEL, temperature=0.4 + 0.2 * attempt, max_tokens=700,   # cap stops runaway output
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_schema", "json_schema": {"name": "item", "schema": SCHEMA}})
         try:
-            return json.loads(r.choices[0].message.content)
+            d = json.loads(r.choices[0].message.content)
         except json.JSONDecodeError as e:
             last = e
+            continue
+        if rule and NAMES_SECTION.search(d["question"]):
+            leaky = d                            # told the section, the model tends to put it in the question too
+            continue
+        return d
+    if leaky:
+        return leaky                             # every try named the section: keep it, 005c rejects it until fixed
     raise last
 
 rows = []

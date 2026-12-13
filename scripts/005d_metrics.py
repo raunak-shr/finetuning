@@ -1,8 +1,8 @@
 """Step 5d: score a model's answers against the frozen eval set.
 
-python scripts/005d_metrics.py data/eval/eval.jsonl results/base.jsonl            # rule-based scores
-python scripts/005d_metrics.py data/eval/eval.jsonl results/base.jsonl --judge    # + LLM judge (LLM_BASE, LLM_MODEL)
-python scripts/005d_metrics.py data/eval/eval.jsonl --selftest                    # check the scorer itself
+python scripts/005d_metrics.py data/eval/v2/eval.jsonl results/base.jsonl            # rule-based scores
+python scripts/005d_metrics.py data/eval/v2/eval.jsonl results/base.jsonl --judge    # + LLM judge (LLM_BASE, LLM_MODEL)
+python scripts/005d_metrics.py data/eval/v2/eval.jsonl --selftest                    # check the scorer itself
 
 A predictions file has one line per question: {"id": "E001", "answer": "..."}
 """
