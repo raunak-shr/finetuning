@@ -4,7 +4,7 @@ python scripts/005b_eval_draft.py data/eval/plan.jsonl data/interim/sections.jso
 Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
 Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
 """
-import csv, json, os, sys
+import csv, json, os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 from openai import OpenAI
 
@@ -28,22 +28,29 @@ HOW = {
     "exception":      "Ask a question whose correct answer depends on this exception, proviso or explanation "
                       "(for example: when does the rule not apply?).",
 }
-SCHEMA = {"type": "object", "required": ["question", "reference_answer", "gold", "key_points"], "properties": {
+def gold_of(p):
+    """The section to cite, taken from the fact's label: "(2)(a)" or "(2)Expl1" -> "303(2)", "main" -> "303".
+    Decided here, not by the model: a 7B model copies example numbers from the prompt."""
+    m = re.match(r"\((\d+[A-Z]?)\)", p.get("label") or "")
+    if p["category"] == "section_lookup" or not m:
+        return str(p["section"])
+    return f"{p['section']}({m.group(1)})"
+
+SCHEMA = {"type": "object", "required": ["question", "reference_answer", "key_points"], "properties": {
     "question": {"type": "string", "maxLength": 400},
     "reference_answer": {"type": "string", "maxLength": 900},
-    "gold": {"type": "array", "items": {"type": "string"}},        # e.g. ["303(2)"]
     "key_points": {"type": "array", "items": {"type": "string"}}}}  # facts a correct answer must contain
 
 def draft(p):
     sec = sections[p["section"]]
+    cite = f"Section {gold_of(p)} of the BNS"
     prompt = (f"You are writing one exam question to test knowledge of the Bharatiya Nyaya Sanhita, 2023 (BNS).\n\n"
               f"Section {sec['section']}: {sec['title']}\nFull section text:\n{sec['text'][:6000]}\n\n"
               f"Fact to test (label {p['label']}):\n{p['fact_text']}\n"
               + (f"Lead-in for this clause: {p['context']}\n" if p.get("context") else "")
               + f"\nTask: {HOW[p['category']].format(sec=sec['section'])} {STYLE}\n"
-              f"The reference answer is 1-3 sentences, correct only according to the section text, and cites the section "
-              f"with its sub-section where relevant, using the words 'Section 303(2) of the BNS'. 'gold' lists the cited "
-              f"section(s) as bare numbers such as 303(2) or 101, without the word Section. "
+              f"The reference answer is 1-3 sentences, correct only according to the section text, and must cite it exactly as "
+              f"'{cite}'. Do not cite any other section number. "
               f"'key_points' lists 1-3 short facts any correct answer must contain.")
     last = None
     for attempt in range(3):                     # small models sometimes loop on whitespace inside the JSON
@@ -64,10 +71,12 @@ def work(p):
     if p["source"] != "llm":
         return {"question": p["question"], "reference_answer": p["reference_answer"], "gold": p["gold"], "key_points": []}
     try:
-        return draft(p)
+        d = draft(p)
+        d["gold"] = [gold_of(p)]
+        return d
     except Exception as e:
         print(f"{p['id']}: draft failed ({e}); left blank for you to write")
-        return {"question": "", "reference_answer": "", "gold": [str(p["section"])], "key_points": []}
+        return {"question": "", "reference_answer": "", "gold": [gold_of(p)], "key_points": []}
 
 import threading
 done, lock = 0, threading.Lock()
