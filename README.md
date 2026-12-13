@@ -14,7 +14,7 @@ finetuning/
 │   ├── eval/       # one folder per eval set: plan, review sheets, frozen set and hash, vLLM log
 │   │   ├── v1/     # first eval set, retired (see step 5)
 │   │   ├── v2/     # first draft of the current plan, replaced by v3 before freezing
-│   │   └── v3/     # current eval set, reviewed, not yet frozen
+│   │   └── v3/     # current eval set, frozen
 │   └── train/      # generated, filtered training data
 ├── results/        # model outputs and scores per run
 ├── scripts/        # one script per pipeline step, prefixed with its step number (005a_eval_plan.py)
@@ -56,7 +56,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 2 | Parse BNS into sections | Laptop | `scripts/002_parse_bns.py` | `data/interim/sections.jsonl` | Done |
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
-| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl`, `005d_metrics.py` | v3 reviewed, ready to freeze (v1 retired, v2 replaced) |
+| 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl`, `005d_metrics.py` | v3 frozen, 210 items (v1 retired, v2 replaced) |
 | 6 | Baselines (base, base + RAG) | Kaggle | — | `results/base*.jsonl` | To do |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
@@ -167,7 +167,7 @@ Each folder under `data/eval/` uses the same file names:
 | `plan.jsonl` | the 180 items 005a picked | yes | yes | yes, a copy of v2's |
 | `review_before_fill.csv` | the review sheet exactly as 005b wrote it | yes | no | yes |
 | `review_v1.csv` … `review_v3.csv` | the same sheet with the review's edits | yes | yes | yes |
-| `eval.jsonl`, `eval.sha256` | the frozen set and its hash | yes | no | not yet |
+| `eval.jsonl`, `eval.sha256` | the frozen set and its hash | yes | no | yes |
 | `vllm.log` | the vLLM server log from the drafting run | yes | no | yes |
 
 `data/eval/v3/` is the current set. It has the same plan as v2, redrafted on Kaggle with the checks above and 32 requests at a time. Its `vllm.log` covers a six-item test and the full run: 297 requests, all HTTP 200. The full run took about four minutes, generation ran at 200–300 tokens/s, and 58% of prompt tokens came from the prefix cache. 117 of the 145 drafts passed every check. Of the other 28, 27 named their own section and one question ran to 396 characters, past the 300 limit. Questions naming their section, compared with v2:
@@ -187,7 +187,7 @@ Claude then checked all 210 rows against the text of their sections and set ever
 - fixed 53 reference answers. Some were wrong on the law: E134 said temporary employment takes property out of a person's possession, the opposite of the Explanation to S.3(3); E145 said any foreign citizen can be tried for acts abroad, but S.1(5) reaches foreigners only on Indian ships or aircraft or for attacks on computers in India; E111 called recruiting and arming followers waging war, which S.149 treats as preparing to wage it; E012 made the public servant the one bound to produce the document; E014 gave S.160's fine as an alternative to prison when it is added to it;
 - rewrote the key points on 122 rows so that each lists one to three things a correct answer must say. Scenario key points that repeated facts from the question now list the legal elements, rows with four to seven points were cut to three, and the 35 template rows got key points for the first time.
 
-005c freezes all 210 rows from the reviewed sheet (tested to a scratch file; `eval.jsonl` is not written yet). E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section; their notes say so. The statuses come from Claude's review, not a person's, so read the edit notes before freezing.
+005c froze all 210 rows into `eval.jsonl` (SHA-256 `8a7230a8…`): 20 section lookup, 27 reverse lookup, 33 punishment, 28 definition, 40 scenario, 26 exception, 21 IPC confusion and 15 unanswerable. `.gitattributes` turns off line-ending conversion for the frozen files, because with `core.autocrlf` on, a Windows checkout would rewrite them with CRLF and `--verify` would fail. E127 tests the Exception in S.137(1) and E135 follows clause (b) of S.5's Explanation, while `source_text` holds a different part of the same section; their notes say so. The statuses come from Claude's review, not a person's.
 
 #### The second eval set (v2), replaced
 
