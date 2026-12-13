@@ -5,6 +5,7 @@ Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
 Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
 """
 import csv, json, os, sys
+from concurrent.futures import ThreadPoolExecutor
 from openai import OpenAI
 
 plan_path, sections_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -28,8 +29,8 @@ HOW = {
                       "(for example: when does the rule not apply?).",
 }
 SCHEMA = {"type": "object", "required": ["question", "reference_answer", "gold", "key_points"], "properties": {
-    "question": {"type": "string"},
-    "reference_answer": {"type": "string"},
+    "question": {"type": "string", "maxLength": 400},
+    "reference_answer": {"type": "string", "maxLength": 900},
     "gold": {"type": "array", "items": {"type": "string"}},        # e.g. ["303(2)"]
     "key_points": {"type": "array", "items": {"type": "string"}}}}  # facts a correct answer must contain
 
@@ -41,7 +42,8 @@ def draft(p):
               + (f"Lead-in for this clause: {p['context']}\n" if p.get("context") else "")
               + f"\nTask: {HOW[p['category']].format(sec=sec['section'])} {STYLE}\n"
               f"The reference answer is 1-3 sentences, correct only according to the section text, and cites the section "
-              f"with its sub-section where relevant, e.g. 'Section 303(2)'. 'gold' lists the cited section(s). "
+              f"with its sub-section where relevant, using the words 'Section 303(2) of the BNS'. 'gold' lists the cited "
+              f"section(s) as bare numbers such as 303(2) or 101, without the word Section. "
               f"'key_points' lists 1-3 short facts any correct answer must contain.")
     last = None
     for attempt in range(3):                     # small models sometimes loop on whitespace inside the JSON
@@ -57,22 +59,35 @@ def draft(p):
 
 rows = []
 plan = [json.loads(l) for l in open(plan_path, encoding="utf-8")]
-for i, p in enumerate(plan, 1):
-    if p["source"] == "llm":
-        try:
-            d = draft(p)
-        except Exception as e:
-            print(f"{p['id']}: draft failed ({e}); left blank for you to write")
-            d = {"question": "", "reference_answer": "", "gold": [str(p["section"])], "key_points": []}
-    else:
-        d = {"question": p["question"], "reference_answer": p["reference_answer"], "gold": p["gold"], "key_points": []}
+
+def work(p):
+    if p["source"] != "llm":
+        return {"question": p["question"], "reference_answer": p["reference_answer"], "gold": p["gold"], "key_points": []}
+    try:
+        return draft(p)
+    except Exception as e:
+        print(f"{p['id']}: draft failed ({e}); left blank for you to write")
+        return {"question": "", "reference_answer": "", "gold": [str(p["section"])], "key_points": []}
+
+import threading
+done, lock = 0, threading.Lock()
+def tracked(p):
+    global done
+    d = work(p)
+    with lock:                                   # threads finish out of order; count them safely
+        done += 1
+        print(f"\r{done}/{len(plan)} drafted", end="", flush=True)
+    return d
+
+with ThreadPoolExecutor(max_workers=int(os.getenv("WORKERS", "8"))) as ex:   # vLLM batches parallel requests
+    drafts = list(ex.map(tracked, plan))                                        # results keep plan order
+print()
+for p, d in zip(plan, drafts):
     rows.append({
         "id": p["id"], "category": p["category"], "status": "",          # you fill: keep / edit / drop
         "question": d["question"], "reference_answer": d["reference_answer"],
         "gold": "; ".join(d["gold"]), "key_points": "; ".join(d["key_points"]),
         "fact_id": p.get("fact_id") or "", "source_text": p.get("fact_text") or "", "notes": ""})
-    print(f"\r{i}/{len(plan)} drafted", end="")
-print()
 
 # Rows for the ~30 questions you write yourself: fill question, reference_answer, gold, key_points
 for k in range(1, 31):
