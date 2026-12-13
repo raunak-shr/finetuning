@@ -1,80 +1,64 @@
-"""Step 5b: draft questions for the planned facts, then write a review sheet.
+"""Step 5c: turn the reviewed sheet into the frozen eval set.
 
-python scripts/eval_draft.py data/eval/plan.jsonl data/interim/sections.jsonl data/eval/review.csv
-Uses any OpenAI-compatible server: LLM_BASE (default Ollama) and LLM_MODEL.
-Use a model from a DIFFERENT family than your training-data generator (e.g. Gemma vs Qwen).
+python scripts/eval_freeze.py data/eval/review.csv data/eval/eval.jsonl
+Keeps rows with status keep or edit, checks them, writes eval.jsonl and its SHA-256 to eval.sha256.
+Run it once. After the baselines (step 6) the file must never change: check with --verify.
 """
-import csv, json, os, sys
-from openai import OpenAI
+import csv, hashlib, json, re, sys
 
-plan_path, sections_path, out = sys.argv[1], sys.argv[2], sys.argv[3]
-client = OpenAI(base_url=os.getenv("LLM_BASE", "http://localhost:11434/v1"), api_key="none")
-MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
+CATS = {"section_lookup", "reverse_lookup", "punishment", "definition", "scenario",
+        "exception", "ipc_confusion", "unanswerable"}
 
-sections = {s["section"]: s for s in (json.loads(l) for l in open(sections_path, encoding="utf-8"))}
+if sys.argv[1] == "--verify":
+    path = sys.argv[2]
+    want = open(path.replace(".jsonl", ".sha256")).read().split()[0]
+    got = hashlib.sha256(open(path, "rb").read()).hexdigest()
+    sys.exit(print("eval set unchanged" if got == want else "EVAL SET CHANGED: results are not comparable") or (got != want))
 
-STYLE = ("Write the way a law student, police officer or citizen would actually ask: plain words, no statute "
-         "wording copied, under 40 words. ")
-HOW = {
-    "section_lookup": "Ask what Section {sec} of the BNS deals with. The answer gives the subject in one or two sentences.",
-    "reverse_lookup": "Describe the conduct in everyday words and ask which BNS section makes it an offence. "
-                      "Do NOT mention any section number in the question.",
-    "punishment":     "Ask what punishment the BNS prescribes for this offence (name the offence, not the section number). "
-                      "The answer states the punishment exactly: kind of imprisonment, minimum and maximum term, fine, death or life where given.",
-    "definition":     "Ask what the term or concept means under the BNS. The answer gives the definition faithfully.",
-    "scenario":       "Write a short realistic scenario with invented names (not A, B or Z) and ask which offence is committed "
-                      "and under which section. Do not reuse the illustration's exact facts or mention a section number.",
-    "exception":      "Ask a question whose correct answer depends on this exception, proviso or explanation "
-                      "(for example: when does the rule not apply?).",
-}
-SCHEMA = {"type": "object", "required": ["question", "reference_answer", "gold", "key_points"], "properties": {
-    "question": {"type": "string"},
-    "reference_answer": {"type": "string"},
-    "gold": {"type": "array", "items": {"type": "string"}},        # e.g. ["303(2)"]
-    "key_points": {"type": "array", "items": {"type": "string"}}}}  # facts a correct answer must contain
+src, out = sys.argv[1], sys.argv[2]
+items, problems = [], []
+with open(src, encoding="utf-8-sig") as fh:
+    for r in csv.DictReader(fh):
+        status = r["status"].strip().lower()
+        if status not in ("keep", "edit"):
+            continue
+        rid, cat = r["id"], r["category"].strip()
+        gold = []                                    # accept "303(2)", "Section 303(2)", "S. 303", comma or ; separated
+        for g in re.split(r"[;,]", r["gold"]):
+            g = re.sub(r"(?i)^\s*(section|sec\.?|s\.)\s*", "", g.strip()).replace(" ", "")
+            if g and g not in gold:
+                gold.append(g)
+        if cat not in CATS:
+            problems.append(f"{rid}: category '{cat}' is not one of {sorted(CATS)}")
+        if not r["question"].strip() or not r["reference_answer"].strip():
+            problems.append(f"{rid}: question or reference answer is empty")
+        if cat == "unanswerable" and gold:
+            problems.append(f"{rid}: unanswerable items must have no gold section")
+        if cat != "unanswerable" and not gold:
+            problems.append(f"{rid}: needs at least one gold section, e.g. 303(2)")
+        for g in gold:
+            if not re.fullmatch(r"\d{1,3}(\([0-9A-Za-z]+\))*", g) or not 1 <= int(re.match(r"\d+", g).group()) <= 358:
+                problems.append(f"{rid}: gold '{g}' is not a BNS section like 303 or 303(2)")
+        if cat in ("reverse_lookup", "scenario") and re.search(r"\bsection\s*\d", r["question"], re.I):
+            problems.append(f"{rid}: {cat} question gives away a section number")
+        items.append({"id": rid, "category": cat, "question": r["question"].strip(),
+                      "reference_answer": r["reference_answer"].strip(), "gold": gold,
+                      "key_points": [k.strip() for k in r["key_points"].split(";") if k.strip()],
+                      "fact_id": r["fact_id"] or None, "origin": "manual" if rid.startswith("M") else "drafted"})
 
-def draft(p):
-    sec = sections[p["section"]]
-    prompt = (f"You are writing one exam question to test knowledge of the Bharatiya Nyaya Sanhita, 2023 (BNS).\n\n"
-              f"Section {sec['section']}: {sec['title']}\nFull section text:\n{sec['text'][:6000]}\n\n"
-              f"Fact to test (label {p['label']}):\n{p['fact_text']}\n"
-              + (f"Lead-in for this clause: {p['context']}\n" if p.get("context") else "")
-              + f"\nTask: {HOW[p['category']].format(sec=sec['section'])} {STYLE}\n"
-              f"The reference answer is 1-3 sentences, correct only according to the section text, and cites the section "
-              f"with its sub-section where relevant, e.g. 'Section 303(2)'. 'gold' lists the cited section(s). "
-              f"'key_points' lists 1-3 short facts any correct answer must contain.")
-    r = client.chat.completions.create(
-        model=MODEL, temperature=0.4,
-        messages=[{"role": "user", "content": prompt}],
-        response_format={"type": "json_schema", "json_schema": {"name": "item", "schema": SCHEMA}})
-    return json.loads(r.choices[0].message.content)
+qs = [i["question"].lower() for i in items]
+problems += [f"duplicate question: {q[:60]}" for q in {q for q in qs if qs.count(q) > 1}]
+if problems:
+    print("Fix these in the sheet, then run again:\n  " + "\n  ".join(problems))
+    sys.exit(1)
 
-rows = []
-plan = [json.loads(l) for l in open(plan_path, encoding="utf-8")]
-for i, p in enumerate(plan, 1):
-    if p["source"] == "llm":
-        try:
-            d = draft(p)
-        except Exception as e:
-            print(f"{p['id']}: draft failed ({e}); left blank for you to write")
-            d = {"question": "", "reference_answer": "", "gold": [str(p["section"])], "key_points": []}
-    else:
-        d = {"question": p["question"], "reference_answer": p["reference_answer"], "gold": p["gold"], "key_points": []}
-    rows.append({
-        "id": p["id"], "category": p["category"], "status": "",          # you fill: keep / edit / drop
-        "question": d["question"], "reference_answer": d["reference_answer"],
-        "gold": "; ".join(d["gold"]), "key_points": "; ".join(d["key_points"]),
-        "fact_id": p.get("fact_id") or "", "source_text": p.get("fact_text") or "", "notes": ""})
-    print(f"\r{i}/{len(plan)} drafted", end="")
-print()
+with open(out, "w", encoding="utf-8", newline="\n") as fh:
+    for i in items:
+        fh.write(json.dumps(i, ensure_ascii=False, sort_keys=True) + "\n")
+digest = hashlib.sha256(open(out, "rb").read()).hexdigest()
+open(out.replace(".jsonl", ".sha256"), "w").write(f"{digest}  {out}\n")
 
-# Rows for the ~30 questions you write yourself: fill question, reference_answer, gold, key_points
-for k in range(1, 31):
-    rows.append({"id": f"M{k:03d}", "category": "", "status": "", "question": "", "reference_answer": "",
-                 "gold": "", "key_points": "", "fact_id": "", "source_text": "", "notes": "manual"})
-
-with open(out, "w", newline="", encoding="utf-8-sig") as fh:     # utf-8-sig opens cleanly in Excel
-    w = csv.DictWriter(fh, fieldnames=list(rows[0]))
-    w.writeheader()
-    w.writerows(rows)
-print(f"Wrote {out}: {len(plan)} drafted + 30 blank manual rows. Review every row, set status, then run eval_freeze.py.")
+counts = {}
+for i in items:
+    counts[i["category"]] = counts.get(i["category"], 0) + 1
+print(f"Frozen {len(items)} items -> {out}\nSHA-256 {digest}\nby category: {counts}")

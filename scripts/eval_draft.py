@@ -23,7 +23,7 @@ HOW = {
                       "The answer states the punishment exactly: kind of imprisonment, minimum and maximum term, fine, death or life where given.",
     "definition":     "Ask what the term or concept means under the BNS. The answer gives the definition faithfully.",
     "scenario":       "Write a short realistic scenario with invented names (not A, B or Z) and ask which offence is committed "
-                      "and under which section. Do not reuse the illustration's exact facts or mention a section number.",
+                      "and under which section. Do not mention a section number. If the section has illustrations, do not reuse their facts.",
     "exception":      "Ask a question whose correct answer depends on this exception, proviso or explanation "
                       "(for example: when does the rule not apply?).",
 }
@@ -43,11 +43,17 @@ def draft(p):
               f"The reference answer is 1-3 sentences, correct only according to the section text, and cites the section "
               f"with its sub-section where relevant, e.g. 'Section 303(2)'. 'gold' lists the cited section(s). "
               f"'key_points' lists 1-3 short facts any correct answer must contain.")
-    r = client.chat.completions.create(
-        model=MODEL, temperature=0.4,
-        messages=[{"role": "user", "content": prompt}],
-        response_format={"type": "json_schema", "json_schema": {"name": "item", "schema": SCHEMA}})
-    return json.loads(r.choices[0].message.content)
+    last = None
+    for attempt in range(3):                     # small models sometimes loop on whitespace inside the JSON
+        r = client.chat.completions.create(
+            model=MODEL, temperature=0.4 + 0.2 * attempt, max_tokens=700,   # cap stops runaway output
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_schema", "json_schema": {"name": "item", "schema": SCHEMA}})
+        try:
+            return json.loads(r.choices[0].message.content)
+        except json.JSONDecodeError as e:
+            last = e
+    raise last
 
 rows = []
 plan = [json.loads(l) for l in open(plan_path, encoding="utf-8")]
