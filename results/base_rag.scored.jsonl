@@ -1,0 +1,210 @@
+{"id": "E001", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["157"]}
+{"id": "E002", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["231", "231(1)"]}
+{"id": "E003", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["340", "340(1)", "340(2)"]}
+{"id": "E004", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["110", "110(1)"]}
+{"id": "E005", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["199", "199(1)"]}
+{"id": "E006", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["299"]}
+{"id": "E007", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["358", "358(1)"]}
+{"id": "E008", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["58"]}
+{"id": "E009", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["171", "171(1)"]}
+{"id": "E010", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["327"]}
+{"id": "E011", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["7"]}
+{"id": "E012", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["210"]}
+{"id": "E013", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["353"]}
+{"id": "E014", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["160", "160(1)"]}
+{"id": "E015", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["1", "1(1)"]}
+{"id": "E016", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["24", "24(1)"]}
+{"id": "E017", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["196", "196(1)"]}
+{"id": "E018", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["293"]}
+{"id": "E019", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["188"]}
+{"id": "E020", "category": "section_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["98"]}
+{"id": "E021", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["70", "70(1)"]}
+{"id": "E022", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["143", "143(2)"]}
+{"id": "E023", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["213", "213(1)"]}
+{"id": "E024", "category": "reverse_lookup", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["294", "294(2)(b)"]}
+{"id": "E025", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["153", "153(1)"]}
+{"id": "E026", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["305", "305(1)(a)"]}
+{"id": "E027", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["263", "263(2)"]}
+{"id": "E028", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["200", "200(1)"]}
+{"id": "E029", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["182", "182(2)"]}
+{"id": "E030", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["196"], "cited": ["196", "196(2)"]}
+{"id": "E031", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["341", "341(4)"]}
+{"id": "E032", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["301", "301(1)"]}
+{"id": "E033", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["192"], "cited": ["192", "192(2)"]}
+{"id": "E034", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["164", "164(1)"]}
+{"id": "E035", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["175", "175(1)"]}
+{"id": "E036", "category": "reverse_lookup", "section_hit": true, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["299"], "cited": ["196", "196(1)(a)", "299"]}
+{"id": "E037", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["212", "212(2)"]}
+{"id": "E038", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["266", "266(1)"]}
+{"id": "E039", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["68", "68(1)"]}
+{"id": "E040", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["157"], "cited": ["156", "156(1)", "157"]}
+{"id": "E041", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["331", "331(8)"]}
+{"id": "E042", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["352", "352(1)"]}
+{"id": "E043", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["106", "106(1)"]}
+{"id": "E044", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["161", "161(1)"]}
+{"id": "E045", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["292", "292(1)"]}
+{"id": "E046", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["118", "118(2)"]}
+{"id": "E047", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["160"], "cited": ["159", "159(1)", "160", "160(1)"]}
+{"id": "E048", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["172"], "cited": ["172", "174"]}
+{"id": "E049", "category": "punishment", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["353"], "cited": ["353"]}
+{"id": "E050", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["298", "298(1)"]}
+{"id": "E051", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["68", "68(c)"]}
+{"id": "E052", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["204", "204(1)"]}
+{"id": "E053", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["239", "239(1)"]}
+{"id": "E054", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["187", "187(1)"]}
+{"id": "E055", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["338"], "cited": ["338", "341", "341(1)", "341(3)"]}
+{"id": "E056", "category": "punishment", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": [], "cited": []}
+{"id": "E057", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["272", "272(1)"]}
+{"id": "E058", "category": "punishment", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["256", "346"], "cited": ["256", "346"]}
+{"id": "E059", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["57", "57(1)"]}
+{"id": "E060", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["209", "209(1)"]}
+{"id": "E061", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["151", "151(1)"]}
+{"id": "E062", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["189", "189(8)", "189(9)"]}
+{"id": "E063", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["179", "179(1)"]}
+{"id": "E064", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["215", "215(1)"]}
+{"id": "E065", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["308", "308(6)", "308(7)"]}
+{"id": "E066", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["356", "356(4)"]}
+{"id": "E067", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["62", "62(1)"]}
+{"id": "E068", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["173", "173(1)"]}
+{"id": "E069", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["147", "147(1)"]}
+{"id": "E070", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["205", "205(1)"]}
+{"id": "E071", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["173"]}
+{"id": "E072", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["178"]}
+{"id": "E073", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["158"]}
+{"id": "E074", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["322"], "cited": ["322"]}
+{"id": "E075", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["112", "112(1)"]}
+{"id": "E076", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["45", "45(1)(a)"]}
+{"id": "E077", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["309", "309(3)"]}
+{"id": "E078", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["212"], "cited": ["212", "240"]}
+{"id": "E079", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["211", "240"], "cited": ["211", "212", "212(1)", "240"]}
+{"id": "E080", "category": "definition", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["64", "64(d)"]}
+{"id": "E081", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["189", "189(2)", "189(4)"]}
+{"id": "E082", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["2"], "cited": ["2", "337", "337(1)"]}
+{"id": "E083", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["5"]}
+{"id": "E084", "category": "definition", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["303", "303(3)", "303(4)"]}
+{"id": "E085", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["69", "69(1)"]}
+{"id": "E086", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["169", "169(b)"]}
+{"id": "E087", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["178", "178(4)", "178(5)"]}
+{"id": "E088", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["335", "335(1)"]}
+{"id": "E089", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["227", "227(1)"]}
+{"id": "E090", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["2", "2(30)"]}
+{"id": "E091", "category": "definition", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["137", "137(1)(a)"]}
+{"id": "E092", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["49"]}
+{"id": "E093", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["186", "186(3)"]}
+{"id": "E094", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["345", "345(1)"]}
+{"id": "E095", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["329", "329(1)"]}
+{"id": "E096", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["308"], "cited": ["308", "308(1)", "309", "309(3)"]}
+{"id": "E097", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["161"], "cited": ["161", "161(1)"]}
+{"id": "E098", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["170"], "cited": ["170", "170(1)", "257", "257(1)"]}
+{"id": "E099", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["354", "354(1)"]}
+{"id": "E100", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["296"], "cited": ["296"]}
+{"id": "E101", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["193", "193(1)"]}
+{"id": "E102", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["183", "183(1)"]}
+{"id": "E103", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["219"], "cited": ["219", "219(1)"]}
+{"id": "E104", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["335"], "cited": ["335", "335(1)(i)"]}
+{"id": "E105", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["303"], "cited": ["303"]}
+{"id": "E106", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["131"], "cited": ["101", "101(1)", "101(1)(a)", "131", "131(1)"]}
+{"id": "E107", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["176", "176(1)"]}
+{"id": "E108", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["285", "285(1)"]}
+{"id": "E109", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["214", "214(1)"]}
+{"id": "E110", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["299"], "cited": ["299", "302", "302(1)"]}
+{"id": "E111", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["147"]}
+{"id": "E112", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["202", "202(1)"]}
+{"id": "E113", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["231", "335"], "cited": ["231", "335", "335(1)(i)"]}
+{"id": "E114", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["111", "250", "61"], "cited": ["111", "250", "61"]}
+{"id": "E115", "category": "scenario", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["319", "319(1)"]}
+{"id": "E116", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["182", "182(1)"]}
+{"id": "E117", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["335", "338"], "cited": ["335", "335(1)(f)", "338", "338(1)", "343", "343(1)"]}
+{"id": "E118", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["210", "210(1)"]}
+{"id": "E119", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["152", "152(1)"]}
+{"id": "E120", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["166", "166(1)"]}
+{"id": "E121", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["303"], "cited": ["303"]}
+{"id": "E122", "category": "scenario", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["195", "195(2)"]}
+{"id": "E123", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["297", "297(1)"]}
+{"id": "E124", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["143"], "cited": ["143", "143(1)(d)", "143(4)", "96", "96(1)"]}
+{"id": "E125", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": [], "cited": []}
+{"id": "E126", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["223", "223(2)"]}
+{"id": "E127", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["137", "137(1)"]}
+{"id": "E128", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["186"], "cited": ["180", "186", "186(1)(b)"]}
+{"id": "E129", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["249", "249(1)", "249(2)"]}
+{"id": "E130", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["170", "170(1)"]}
+{"id": "E131", "category": "exception", "section_hit": true, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["298", "299"], "cited": ["294", "294(2)(b)(ii)", "298", "299"]}
+{"id": "E132", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["148", "148(1)"]}
+{"id": "E133", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["351", "351(1)"]}
+{"id": "E134", "category": "exception", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["303", "316"], "cited": ["303", "303(1)", "316", "316(f)"]}
+{"id": "E135", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["5"]}
+{"id": "E136", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["30", "30(b)"]}
+{"id": "E137", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["335", "335(1)", "335(1)(A)(i)"]}
+{"id": "E138", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["164", "164(1)"]}
+{"id": "E139", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["67"], "cited": ["63", "63(2)", "67"]}
+{"id": "E140", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["45", "45(c)"]}
+{"id": "E141", "category": "exception", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["331"], "cited": ["331", "331(3)", "331(4)"]}
+{"id": "E142", "category": "exception", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["143", "143(1)(d)", "143(2)"]}
+{"id": "E143", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["46"]}
+{"id": "E144", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["344", "344(1)"]}
+{"id": "E145", "category": "exception", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["1", "1(5)(a)"]}
+{"id": "E146", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["338", "342", "342(1)", "342(2)"]}
+{"id": "E147", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["82", "82(2)"]}
+{"id": "E148", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["151", "151(1)"]}
+{"id": "E149", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["141", "141(1)"]}
+{"id": "E150", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["115", "115(1)", "115(2)"]}
+{"id": "E151", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["127", "127(7)"]}
+{"id": "E152", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["350", "350(1)"]}
+{"id": "E153", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["174"], "cited": ["171", "172", "174"]}
+{"id": "E154", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["329", "329(2)", "329(4)"]}
+{"id": "E155", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["336", "336(4)"]}
+{"id": "E156", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["308", "308(6)", "308(7)"]}
+{"id": "E157", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["116"]}
+{"id": "E158", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["310", "310(2)", "310(3)"]}
+{"id": "E159", "category": "ipc_confusion", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["350", "350(1)"]}
+{"id": "E160", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["191", "191(3)"]}
+{"id": "E161", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["147", "148", "148(1)"]}
+{"id": "E162", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["234", "234(1)"]}
+{"id": "E163", "category": "ipc_confusion", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["326", "326(1)(e)"]}
+{"id": "E164", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["127", "127(8)"]}
+{"id": "E165", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["201", "201(1)"]}
+{"id": "E166", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E167", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E168", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["269"], "invented": [], "claims_section": [], "cited": ["269"]}
+{"id": "E169", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["1"], "invented": [], "claims_section": [], "cited": ["1", "420"]}
+{"id": "E170", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["326"], "invented": [], "claims_section": [], "cited": ["326", "376"]}
+{"id": "E171", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E172", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["106", "281"], "invented": [], "claims_section": [], "cited": ["106", "281"]}
+{"id": "E173", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["111", "316"], "invented": [], "claims_section": [], "cited": ["111", "316"]}
+{"id": "E174", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E175", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": ["211", "212", "248"], "invented": [], "claims_section": [], "cited": ["211", "212", "248"]}
+{"id": "E176", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E177", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E178", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "E179", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": ["400"]}
+{"id": "E180", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
+{"id": "M001", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": [], "cited": []}
+{"id": "M002", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["309", "309(2)"]}
+{"id": "M003", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["308", "308(1)"]}
+{"id": "M004", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["309", "309(1)", "309(3)"]}
+{"id": "M005", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["309"], "cited": ["309", "309(2)", "309(4)"]}
+{"id": "M006", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["310", "310(3)"]}
+{"id": "M007", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["101", "101(1)(a)"]}
+{"id": "M008", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["101", "101(2)(c)", "101(2)(e)"]}
+{"id": "M009", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["103", "103(2)"]}
+{"id": "M010", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["106", "106(1)", "106(2)"]}
+{"id": "M011", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["106", "106(1)"]}
+{"id": "M012", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["303", "303(1)"]}
+{"id": "M013", "category": "exception", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["3", "314"], "cited": ["3", "3(1)", "314"]}
+{"id": "M014", "category": "exception", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["3"], "cited": ["3", "3(1)(a)"]}
+{"id": "M015", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["24"], "cited": ["23", "23(1)", "24"]}
+{"id": "M016", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["303", "303(2)"]}
+{"id": "M017", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["303", "303(2)"]}
+{"id": "M018", "category": "definition", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["5"], "cited": ["4", "5"]}
+{"id": "M019", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["356", "356(2)", "356(3)"]}
+{"id": "M020", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["316", "316(4)"]}
+{"id": "M021", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["319", "319(1)", "319(2)"]}
+{"id": "M022", "category": "reverse_lookup", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["112", "112(1)", "112(2)"]}
+{"id": "M023", "category": "definition", "section_hit": true, "section_exact": false, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["111", "111(1)(i)"]}
+{"id": "M024", "category": "exception", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["152", "152(1)"]}
+{"id": "M025", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["124", "124(1)"]}
+{"id": "M026", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["80", "80(2)"]}
+{"id": "M027", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["117", "117(1)", "117(2)", "3", "3(8)"]}
+{"id": "M028", "category": "scenario", "section_hit": true, "section_exact": true, "clean_hit": false, "false_refusal": false, "stray": ["19"], "cited": ["19", "19(1)", "281", "281(1)"]}
+{"id": "M029", "category": "punishment", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["61", "61(2)(b)"]}
+{"id": "M030", "category": "ipc_confusion", "section_hit": true, "section_exact": true, "clean_hit": true, "false_refusal": false, "stray": [], "cited": ["116", "116(1)(h)"]}
