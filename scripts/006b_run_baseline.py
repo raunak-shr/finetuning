@@ -1,8 +1,10 @@
-"""Step 6: have a model sit the exam, from memory or with retrieved BNS sections (RAG).
+"""Step 6b: have a model sit the exam, from memory or with retrieved BNS sections (RAG).
 
-python scripts/006_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl
-python scripts/006_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag.jsonl --rag
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag_facts.jsonl --rag
+RETRIEVER=chunks python scripts/006b_run_baseline.py ... results/base_rag.jsonl --rag    # the first RAG baseline
 Add --limit 5 to try a few questions first. Then score with 005d_metrics.py.
+The retrieval method was chosen with 006a_retrieval_eval.py: searching facts beat searching chunks.
 
 Talks to any OpenAI-compatible server (vLLM on Kaggle, Ollama on the laptop):
   LLM_BASE, LLM_MODEL   the model that answers
@@ -12,9 +14,14 @@ Talks to any OpenAI-compatible server (vLLM on Kaggle, Ollama on the laptop):
   MAX_TOKENS            answer length limit (default 400, or 4096 with THINKING=1)
   EMBED_MODEL           retrieval model for --rag (default BAAI/bge-m3). "tfidf" needs no GPU or model download,
                         only scikit-learn, which the project doesn't install: uv run --with scikit-learn python ...
-  EMBED_DEVICE          where the embedder runs (default: a GPU with 3 GB free, else CPU; vLLM started with
-                        --gpu-memory-utilization 0.9 leaves about 1.5 GB per T4, so on Kaggle that means CPU)
-  TOP_K                 retrieved chunks per question (default 8; a prompt is ~1,100 tokens typically, ~5,000 at most)
+  EMBED_DEVICE          where the embedder runs (default: a GPU with 3 GB free, else CPU; start vLLM with
+                        CUDA_VISIBLE_DEVICES=0 so GPU 1 stays free for it)
+  RETRIEVER             "facts" (default): search the 1,316 facts, rank sections by their best fact, and give the
+                        model each top section's chunk that holds that fact. "chunks": search the chunks directly
+                        (the first baseline). 006a measured facts at 93.7% recall@8 vs 90.3% for chunks.
+  FACTS                 facts file for RETRIEVER=facts (default: facts.jsonl next to sections.jsonl)
+  TOP_K                 retrieved sections (facts) or chunks (chunks) per question (default 8; a prompt is
+                        ~1,100 tokens typically, ~5,000 at most)
 The model only ever sees the questions: answer keys never leave eval.jsonl.
 
 Rerunning the same command resumes: answered questions are kept, and ones that failed are tried again.
@@ -34,6 +41,10 @@ eval_path, sections_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
 USE_RAG = "--rag" in sys.argv
 LIMIT = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
 TOP_K = int(os.getenv("TOP_K", "8"))
+RETRIEVER = os.getenv("RETRIEVER", "facts")
+if RETRIEVER not in ("facts", "chunks"):
+    sys.exit(f"RETRIEVER must be 'facts' or 'chunks', not {RETRIEVER!r}")
+FACTS_PATH = os.getenv("FACTS", os.path.join(os.path.dirname(sections_path), "facts.jsonl"))
 MODEL = os.getenv("LLM_MODEL", "qwen3.5:4b")
 THINKING = os.getenv("THINKING") == "1"
 MAX_TOKENS = int(os.getenv("MAX_TOKENS", "4096" if THINKING else "400"))
@@ -86,7 +97,7 @@ def embedder():
             from sklearn.feature_extraction.text import TfidfVectorizer
         except ImportError:
             sys.exit("EMBED_MODEL=tfidf needs scikit-learn, which the project doesn't install. Run with:\n"
-                     "  uv run --with scikit-learn python scripts/006_run_baseline.py ...")
+                     "  uv run --with scikit-learn python scripts/006b_run_baseline.py ...")
         vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
         print("Embedder: TF-IDF")
         return vec.fit_transform, vec.transform
@@ -123,6 +134,44 @@ def retrieve_all(questions, chunks):
         out.append([chunks[j] for j in list(dict.fromkeys(named + ranked))[:TOP_K]])
     return out, pinned
 
+def named_sections(q):
+    return sorted(int(b) for b in metrics.bases(metrics.cited(q)))
+
+def retrieve_facts(questions, chunks, sections, facts):
+    """Rank sections by their best-matching fact (006a's winner), pin named sections first, and return, for each of
+    the top TOP_K sections, the chunk that holds its best fact (S.2 has six chunks; the one with the matching
+    definition goes in). Same pinning rule as retrieve_all."""
+    title = {s["section"]: s["title"] for s in sections}
+    texts = [f"Section {f['section']} ({title[f['section']]}): " + (f"{f['context']} " if f.get("context") else "")
+             + f["text"] for f in facts]
+    fit_encode, encode = embedder()
+    F = fit_encode(texts)
+    Q = encode(questions)
+    scores = Q @ F.T
+    scores = scores.toarray() if hasattr(scores, "toarray") else scores
+    norm = lambda t: " ".join(t.split())
+    by_section = defaultdict(list)
+    for c in chunks:
+        by_section[c["section"]].append(c)
+    def chunk_for(sec, fact_i):
+        parts = by_section[sec]
+        if len(parts) == 1 or fact_i is None:
+            return parts[0]
+        ft = norm(facts[fact_i]["text"])[:200]
+        return next((c for c in parts if ft in norm(c["text"])), parts[0])
+    out, pinned = [], 0
+    for q, row in zip(questions, scores):
+        best = {}                                             # section -> (score, fact index)
+        for i, sc in enumerate(row):
+            sec = facts[i]["section"]
+            if sc > best.get(sec, (-1e9, None))[0]:
+                best[sec] = (sc, i)
+        named = [n for n in named_sections(q) if n in title]
+        pinned += bool(named)
+        order = list(dict.fromkeys(named + sorted(best, key=lambda s: -best[s][0])))[:TOP_K]
+        out.append([chunk_for(s, best.get(s, (None, None))[1]) for s in order])
+    return out, pinned
+
 # ---------- Resume (before retrieval, so a wrong output file stops the run before the embedder loads) ----------
 kept, dropped = [], 0
 if os.path.exists(out_path):
@@ -143,6 +192,9 @@ if os.path.exists(out_path):
         sys.exit(f"{out_path} holds answers from {sorted(other)}, not {MODEL}. Write to another file.")
     if any(("retrieved" in r) != USE_RAG for r in kept):
         sys.exit(f"{out_path} holds answers written {'without' if USE_RAG else 'with'} --rag. Write to another file.")
+    if USE_RAG and any(r.get("retriever", "chunks") != RETRIEVER for r in kept):   # first baseline had no field: chunks
+        sys.exit(f"{out_path} holds answers from a different retriever than RETRIEVER={RETRIEVER}. "
+                 f"Write to another file.")
     if dropped:                                               # rewrite without them, so each id appears once
         with open(out_path + ".tmp", "w", encoding="utf-8") as fh:
             for r in kept:
@@ -155,8 +207,14 @@ retrieved = {}
 if USE_RAG:
     sections = [json.loads(l) for l in open(sections_path, encoding="utf-8")]
     chunks = make_chunks(sections)
-    print(f"Retrieval: {len(chunks)} chunks from {len(sections)} sections, top {TOP_K} per question")
-    tops, pinned = retrieve_all([it["question"] for it in items], chunks)
+    if RETRIEVER == "facts":
+        facts = [json.loads(l) for l in open(FACTS_PATH, encoding="utf-8")]
+        print(f"Retrieval: {len(facts)} facts from {len(sections)} sections; top {TOP_K} sections per question, "
+              f"each as the chunk holding its best fact")
+        tops, pinned = retrieve_facts([it["question"] for it in items], chunks, sections, facts)
+    else:
+        print(f"Retrieval: {len(chunks)} chunks from {len(sections)} sections, top {TOP_K} per question")
+        tops, pinned = retrieve_all([it["question"] for it in items], chunks)
     for it, top in zip(items, tops):
         retrieved[it["id"]] = top
     print(f"{pinned} questions name a BNS section, which goes in first")
@@ -193,6 +251,7 @@ def ask(it):
     row = {"id": it["id"], "model": MODEL, "answer": answer}
     if USE_RAG:
         row["retrieved"] = [c["label"] for c in retrieved[it["id"]]]
+        row["retriever"] = RETRIEVER
     return row
 
 os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)

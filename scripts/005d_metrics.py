@@ -5,7 +5,7 @@ python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base.jsonl --judg
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --selftest                    # check the rule scorer
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --judgecheck                  # check the judge before trusting it
 
-A predictions file has one line per question: {"id": "E001", "answer": "..."}. A RAG run (006 --rag) also has
+A predictions file has one line per question: {"id": "E001", "answer": "..."}. A RAG run (006b --rag) also has
 "retrieved", the labels of the chunks the model was given; a refusal may list those sections without losing credit.
 
 The judge is any OpenAI-compatible server:
@@ -265,7 +265,7 @@ if __name__ == "__main__":
         preds[p["id"]] = p["answer"]
         if p.get("model"):
             answered_by.add(p["model"])
-        if p.get("retrieved"):                                  # 006 --rag labels: "Section 2 (Definitions), part 3 of 6"
+        if p.get("retrieved"):                                  # 006b --rag labels: "Section 2 (Definitions), part 3 of 6"
             retrieved[p["id"]] = {m.group(1) for m in (re.match(r"Section (\d+)", lab) for lab in p["retrieved"]) if m}
     if use_judge and os.environ["JUDGE_MODEL"] in answered_by:
         print(f"WARNING: the judge ({os.environ['JUDGE_MODEL']}) is the model that wrote these answers. "

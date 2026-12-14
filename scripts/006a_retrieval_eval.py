@@ -1,11 +1,11 @@
-"""Step 6b: compare retrieval methods on the frozen exam, before building one (in Pinecone or anywhere else).
+"""Step 6a: compare retrieval methods on the frozen exam, before building one (in Pinecone or anywhere else).
 
-python scripts/006b_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl
-python scripts/006b_retrieval_eval.py ... --hyde      # also try HyDE: needs an LLM server (LLM_BASE, LLM_MODEL)
+python scripts/006a_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl
+python scripts/006a_retrieval_eval.py ... --hyde      # also try HyDE: needs an LLM server (LLM_BASE, LLM_MODEL)
 Writes results/retrieval_eval.json with every question's rank of its gold section under every method.
 
-No LLM is needed without --hyde. Methods, all ranking SECTIONS, all with named sections pinned first (as 006 does):
-  dense-chunks   bge-m3 over ~392 section chunks (what 006 --rag uses today)
+No LLM is needed without --hyde. Methods, all ranking SECTIONS, all with named sections pinned first (as 006b does):
+  dense-chunks   bge-m3 over ~392 section chunks (006b --rag with RETRIEVER=chunks)
   dense-facts    bge-m3 over the 1,316 facts, each prefixed with its section and title; a section scores its best fact
   bm25           keyword search over the same chunks
   hybrid         reciprocal rank fusion of the three above
@@ -13,8 +13,8 @@ No LLM is needed without --hyde. Methods, all ranking SECTIONS, all with named s
   (+hyde)        with --hyde: the model first rewrites each question as the statute text that would answer it, and
                  that rewrite is searched too; added to hybrid and hybrid+rerank as extra variants
 
-Recall here counts sections. 006 gives the model TOP_K chunks, and a long section's parts (S.2 has six) can take
-several of them, so the recall 006 prints for the same method can be a little lower.
+Recall here counts sections. 006b gives the model TOP_K chunks, and a long section's parts (S.2 has six) can take
+several of them, so the recall 006b prints for the same method can be a little lower.
 
 Env: EMBED_MODEL (default BAAI/bge-m3; "tfidf" for a no-GPU dry run), RERANK_MODEL (default BAAI/bge-reranker-v2-m3;
 "none" to skip), RERANK_POOL (default 30), EMBED_DEVICE (default: a GPU with 3 GB free, else CPU, for both models;
@@ -23,7 +23,7 @@ a vLLM server for --hyde started with --gpu-memory-utilization 0.9 leaves too li
 import importlib.util, json, math, os, re, sys
 from collections import defaultdict
 
-# The scorer's citation parser, so "a question that names a BNS section" means the same thing here as in 006 and 005d
+# The scorer's citation parser, so "a question that names a BNS section" means the same thing here as in 006b and 005d
 _spec = importlib.util.spec_from_file_location("metrics", os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                                                        "005d_metrics.py"))
 metrics = importlib.util.module_from_spec(_spec)
@@ -44,7 +44,7 @@ questions = [it["question"] for it in answerable]
 gold = [{int(re.match(r"\d+", g).group()) for g in it["gold"]} for it in answerable]
 
 # ---------- units ----------
-def make_chunks(size=2500):                                   # same chunking as 006
+def make_chunks(size=2500):                                   # same chunking as 006b
     out = []
     for s in sections:
         part, parts = "", []
@@ -63,7 +63,7 @@ fact_sec = [f["section"] for f in facts]
 
 # ---------- named sections (pinned first) ----------
 def named(q):
-    """BNS sections the question names, in 006's order; IPC references ("IPC Section 124") and sections the BNS
+    """BNS sections the question names, in 006b's order; IPC references ("IPC Section 124") and sections the BNS
     doesn't have (420) don't count."""
     return [n for n in sorted(int(b) for b in metrics.bases(metrics.cited(q))) if n in title]
 
@@ -87,7 +87,7 @@ def rrf(*rankings, k=60):
 
 # ---------- embedders ----------
 def pick_device(torch):
-    """EMBED_DEVICE if set, else the GPU with the most free memory if that is over 3 GB, else CPU (as in 006)."""
+    """EMBED_DEVICE if set, else the GPU with the most free memory if that is over 3 GB, else CPU (as in 006b)."""
     if os.getenv("EMBED_DEVICE"):
         return os.getenv("EMBED_DEVICE")
     free = {i: torch.cuda.mem_get_info(i)[0] for i in range(torch.cuda.device_count())}
@@ -101,7 +101,7 @@ def dense_encoder():
             from sklearn.feature_extraction.text import TfidfVectorizer
         except ImportError:
             sys.exit("EMBED_MODEL=tfidf needs scikit-learn, which the project doesn't install. Run with:\n"
-                     "  uv run --with scikit-learn python scripts/006b_retrieval_eval.py ...")
+                     "  uv run --with scikit-learn python scripts/006a_retrieval_eval.py ...")
         vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, stop_words="english")
         vec.fit([c["text"] for c in chunks] + fact_texts)
         print("Dense stand-in: TF-IDF (dry run)")
