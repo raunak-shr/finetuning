@@ -1,8 +1,8 @@
 """Step 6b: have a model sit the exam, from memory or with retrieved BNS sections (RAG).
 
 python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl
-python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag_facts.jsonl --rag
-RETRIEVER=chunks python scripts/006b_run_baseline.py ... results/base_rag.jsonl --rag    # the first RAG baseline
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag.jsonl --rag
+RETRIEVER=chunks python scripts/006b_run_baseline.py ... results/run1_chunks/base_rag.jsonl --rag   # the first RAG run
 Add --limit 5 to try a few questions first. Then score with 005d_metrics.py.
 The retrieval method was chosen with 006a_retrieval_eval.py: searching facts beat searching chunks.
 

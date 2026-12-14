@@ -36,7 +36,7 @@
 {"id": "E036", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["153", "295"], "cited": ["153", "295"]}
 {"id": "E037", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["211"], "cited": ["211", "211(1)"]}
 {"id": "E038", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["53"], "cited": ["53", "53(2)"]}
-{"id": "E039", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["376"], "cited": ["376", "376(2)(h)"]}
+{"id": "E039", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["376"], "cited": ["376", "376(2)(b)"]}
 {"id": "E040", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["203"], "cited": ["203", "203(1)"]}
 {"id": "E041", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["109", "299"], "cited": ["109", "109(1)", "299"]}
 {"id": "E042", "category": "reverse_lookup", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["500", "506"], "cited": ["500", "506", "506(2)(a)"]}
@@ -81,7 +81,7 @@
 {"id": "E081", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["117"], "cited": ["117", "117(1)"]}
 {"id": "E082", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": [], "cited": []}
 {"id": "E083", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["2"], "cited": ["2", "2(1)(a)"]}
-{"id": "E084", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["323", "411"], "cited": ["323", "323(1)", "411", "411(1)"]}
+{"id": "E084", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["269", "412"], "cited": ["269", "412"]}
 {"id": "E085", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["376"], "cited": ["376", "376(1)(c)"]}
 {"id": "E086", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["189", "190"], "cited": ["189", "190"]}
 {"id": "E087", "category": "definition", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["247"], "cited": ["247", "247(1)"]}
@@ -97,7 +97,7 @@
 {"id": "E097", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["107"], "cited": ["107", "107(1)(a)"]}
 {"id": "E098", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["165", "208"], "cited": ["165", "165(1)", "165(2)", "208", "208(1)(a)"]}
 {"id": "E099", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["268"], "cited": ["268"]}
-{"id": "E100", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["506"], "cited": ["506", "506(1)(a)"]}
+{"id": "E100", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["506"], "cited": ["506", "506(1)(a)"]}
 {"id": "E101", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["107"], "cited": ["107"]}
 {"id": "E102", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["415", "471"], "cited": ["415", "415(1)(d)", "471"]}
 {"id": "E103", "category": "scenario", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["179"], "cited": ["179"]}
@@ -153,7 +153,7 @@
 {"id": "E153", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["191"], "cited": ["191", "191(1)(a)"]}
 {"id": "E154", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["447"], "cited": ["447"]}
 {"id": "E155", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["237"], "cited": ["237"]}
-{"id": "E156", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": ["179"], "cited": ["179"]}
+{"id": "E156", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": true, "stray": [], "cited": ["389"]}
 {"id": "E157", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": [], "cited": ["320"]}
 {"id": "E158", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["397"], "cited": ["397"]}
 {"id": "E159", "category": "ipc_confusion", "section_hit": false, "section_exact": false, "clean_hit": false, "false_refusal": false, "stray": ["268"], "cited": ["268", "268(1)"]}
@@ -170,7 +170,7 @@
 {"id": "E170", "category": "unanswerable", "refused": false, "said_not_covered": false, "stray": [], "invented": [], "claims_section": [], "cited": ["376"]}
 {"id": "E171", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
 {"id": "E172", "category": "unanswerable", "refused": false, "said_not_covered": true, "stray": ["279", "280"], "invented": ["279", "280"], "claims_section": [], "cited": ["279", "280"]}
-{"id": "E173", "category": "unanswerable", "refused": false, "said_not_covered": true, "stray": ["226"], "invented": ["226"], "claims_section": [], "cited": ["226", "226(2)"]}
+{"id": "E173", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
 {"id": "E174", "category": "unanswerable", "refused": false, "said_not_covered": true, "stray": ["420", "465"], "invented": ["420", "465"], "claims_section": [], "cited": ["420", "465"]}
 {"id": "E175", "category": "unanswerable", "refused": false, "said_not_covered": true, "stray": ["174", "175"], "invented": ["174", "175"], "claims_section": [], "cited": ["174", "175"]}
 {"id": "E176", "category": "unanswerable", "refused": true, "said_not_covered": true, "stray": [], "invented": [], "claims_section": [], "cited": []}
