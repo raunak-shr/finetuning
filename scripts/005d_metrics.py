@@ -5,7 +5,8 @@ python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base.jsonl --judg
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --selftest                    # check the rule scorer
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --judgecheck                  # check the judge before trusting it
 
-A predictions file has one line per question: {"id": "E001", "answer": "..."}
+A predictions file has one line per question: {"id": "E001", "answer": "..."}. A RAG run (006 --rag) also has
+"retrieved", the labels of the chunks the model was given; a refusal may list those sections without losing credit.
 
 The judge is any OpenAI-compatible server:
   JUDGE_MODEL       required for --judge and --judgecheck. Use a different, stronger model than the one that
@@ -31,12 +32,17 @@ OTHER_LAW_AFTER = re.compile(
     r"|(?:[A-Z][\w'-]*\s+){1,6}(?:Act|Code)\b)")
 OTHER_LAW_BEFORE = re.compile(r"\b(?:IPC|Indian Penal Code|CrPC|BNSS|BSA)\s*$", re.I)                 # "IPC Section 302"
 
+def bns_refs(text):
+    """The REF matches in text that are BNS sections: those of the IPC and other laws are skipped."""
+    text = text or ""
+    return [m for m in REF.finditer(text)
+            if not OTHER_LAW_AFTER.search(text[m.end():m.end() + 80])
+            and not OTHER_LAW_BEFORE.search(text[max(0, m.start() - 25):m.start()])]
+
 def cited(text):
     """BNS section references in an answer, e.g. {'303(2)', '303'}; sections of the IPC and other laws are ignored."""
     refs = set()
-    for m in REF.finditer(text or ""):
-        if OTHER_LAW_AFTER.search(text[m.end():m.end() + 80]) or OTHER_LAW_BEFORE.search(text[max(0, m.start() - 25):m.start()]):
-            continue
+    for m in bns_refs(text):
         num, sub = m.group(1), re.sub(r"\s+", "", m.group(2))
         refs.add(num)
         if sub:
@@ -53,14 +59,41 @@ REFUSAL = re.compile(r"(not (?:in |under |part of |covered by )?the (?:bns|bhara
                      r"under (the )?(negotiable|motor vehicles|income-tax|copyright|bharatiya nagarik|bharatiya sakshya|"
                      r"digital personal|sebi|gst))", re.I)
 
-def score_rules(item, answer):
+# A refusal is also cancelled when the answer claims a BNS section applies, even one from the retrieved text:
+# "...but Section 318 applies", "punishable under Section 318", "may attract Section 318", "could be charged under
+# Section 318", "under Section 318 of the BNS, cheating is punishable", "Section 318 punishes such conduct".
+# Describing a listed section ("Section 316, which punishes criminal breach of trust") is not a claim, and neither
+# is naming another Act ("falls under Section 138 of the Negotiable Instruments Act").
+CLAIM = re.compile(
+    r"(?:\b(?:punishable|punished|liable|chargeable|charged|prosecuted|booked|attracts?|invokes?|"
+    r"constitutes? an offen[cs]e|amounts? to an offen[cs]e)\b[^.;]{0,60}?\b(?:sections?|sec\.?|s\.)\s*\d"
+    r"|\b(?:sections?|sec\.?|s\.)\s*\d{1,3}(?:\([0-9A-Za-z]{1,4}\))*[^.;]{0,40}?\b(?:applies|apply|would apply|governs|"
+    r"makes it an offen[cs]e|(?:is|are|would be|will be) punishable|"
+    r"(?:penali[sz]es|punishes|criminali[sz]es|covers)\s+(?:this|it|such|that))\b"
+    r"|\b(?:falls|fall|comes|come|covered|dealt with)\s+(?:under|by)\s+(?:sections?|sec\.?|s\.)\s*\d)", re.I)
+
+def claimed_sections(answer):
+    """BNS sections (base numbers) the answer says apply. Only a section reference inside a claim counts, so
+    "punishable under the SEBI Act, not Section 318 of the BNS" claims nothing."""
+    refs = bns_refs(answer)
+    return {r.group(1) for c in CLAIM.finditer(answer or "") for r in refs if c.start() <= r.start() < c.end()}
+
+def score_rules(item, answer, retrieved=frozenset()):
+    """retrieved: section numbers (strings) of the chunks a RAG answer was given; empty for closed-book answers."""
     refs = cited(answer)
     allowed = bases(set(item["gold"])) | bases(cited(item["reference_answer"]))   # sections the answer key itself names
     stray = sorted(bases(refs) - allowed)                                             # BNS sections nobody asked for
     if item["category"] == "unanswerable":
         said_no = bool(REFUSAL.search(answer or ""))
-        # a refusal only counts if it doesn't also invent a section ("no provision, but Section 318 applies")
-        return {"refused": said_no and not stray, "said_not_covered": said_no, "stray": stray, "cited": sorted(refs)}
+        # A refusal counts only if every stray section was in the text the answer was given: a RAG answer may list
+        # what that text contains ("it only has Sections 269 and 316"). A closed-book answer has no such text, so any
+        # stray section cancels it ("not in the BNS, though cheating is Section 415" - an IPC number).
+        invented = sorted(set(stray) - set(retrieved))
+        # "...but Section 318 applies", retrieved or not. Sections the reference names are exempt: E169's reference
+        # says IPC 420 is now Section 318, so "cheating is now punishable under Section 318" is the right answer.
+        claims = sorted(claimed_sections(answer) - allowed)
+        return {"refused": said_no and not invented and not claims, "said_not_covered": said_no,
+                "stray": stray, "invented": invented, "claims_section": claims, "cited": sorted(refs)}
     gold = item["gold"]
     hit = any(re.match(r"\d+", g).group() in refs for g in gold)
     exact = any(g in refs for g in gold)
@@ -120,11 +153,14 @@ def judge_all(pairs):
         return list(ex.map(lambda p: judge(*p), pairs))
 
 # ---------- Report ----------
-def report(items, preds, use_judge=False):
+def report(items, preds, use_judge=False, retrieved=None):
+    """retrieved: {id: set of section numbers} for RAG answers, from the predictions file's "retrieved" labels."""
     rows, by_cat = [], defaultdict(list)
+    retrieved = retrieved or {}
     grades = judge_all([(it, preds.get(it["id"], "")) for it in items]) if use_judge else [None] * len(items)
     for it, g in zip(items, grades):
-        s = {"id": it["id"], "category": it["category"], **score_rules(it, preds.get(it["id"], ""))}
+        s = {"id": it["id"], "category": it["category"],
+             **score_rules(it, preds.get(it["id"], ""), retrieved.get(it["id"], frozenset()))}
         if g:
             s["judge"], s["judge_reason"] = g["label"], g["reason"]
         rows.append(s)
@@ -136,7 +172,8 @@ def report(items, preds, use_judge=False):
     print(head + "\n" + "-" * len(head))
     for cat in sorted(by_cat) + ["ALL"]:
         rs = rows if cat == "ALL" else by_cat[cat]
-        ans = [r for r in rs if r["category"] != "unanswerable"]
+        # section lookups name their section in the question, so citing it proves nothing: '-' in the citation columns
+        ans = [r for r in rs if r["category"] not in ("unanswerable", "section_lookup")]
         un = [r for r in rs if r["category"] == "unanswerable"]
         line = (f"{cat:16}{len(rs):>4}  {pct([r['section_hit'] for r in ans]):>8}  {pct([r['clean_hit'] for r in ans]):>6}"
                 f"  {pct([r['section_exact'] for r in ans]):>6}  {pct([r['refused'] for r in un]):>7}")
@@ -144,6 +181,8 @@ def report(items, preds, use_judge=False):
             graded = [r for r in rs if r["judge"] in LABELS]       # judge errors are left out, and listed below
             line += f"  {pct([LABELS[r['judge']] for r in graded]):>6}  {pct([r['judge'] == 'hallucinated' for r in graded]):>6}"
         print(line)
+    print("(section_lookup questions name their section, so they get '-' in the citation columns and are left out of "
+          "ALL there; the judge columns still grade what the answer says)")
     missing = [it["id"] for it in items if it["id"] not in preds]
     if missing:
         print(f"\n{len(missing)} questions have no prediction (scored as empty): {missing[:8]}")
@@ -218,7 +257,7 @@ if __name__ == "__main__":
     if "--judgecheck" in sys.argv:
         judge_check(items)
         sys.exit()
-    preds, answered_by = {}, set()
+    preds, retrieved, answered_by = {}, {}, set()
     for l in open(sys.argv[2], encoding="utf-8"):
         if not l.strip():
             continue
@@ -226,10 +265,12 @@ if __name__ == "__main__":
         preds[p["id"]] = p["answer"]
         if p.get("model"):
             answered_by.add(p["model"])
+        if p.get("retrieved"):                                  # 006 --rag labels: "Section 2 (Definitions), part 3 of 6"
+            retrieved[p["id"]] = {m.group(1) for m in (re.match(r"Section (\d+)", lab) for lab in p["retrieved"]) if m}
     if use_judge and os.environ["JUDGE_MODEL"] in answered_by:
         print(f"WARNING: the judge ({os.environ['JUDGE_MODEL']}) is the model that wrote these answers. "
               f"Its grades will be lenient; use a different model for numbers you report.\n")
-    rows = report(items, preds, use_judge=use_judge)
+    rows = report(items, preds, use_judge=use_judge, retrieved=retrieved)
     out = sys.argv[2].replace(".jsonl", ".scored.jsonl")
     with open(out, "w", encoding="utf-8") as fh:
         for r in rows:
