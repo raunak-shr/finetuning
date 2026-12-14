@@ -13,6 +13,8 @@ The judge is any OpenAI-compatible server:
                     answered: a model grading its own answers is lenient with its own mistakes.
   JUDGE_BASE        server URL (falls back to LLM_BASE); JUDGE_API_KEY if the server needs one
   JUDGE_THINKING=1  leave Qwen3.5's thinking mode on (default: off, so the grade fits in the token limit)
+  JUDGE_SCHEMA=0    don't ask the server to force JSON (for servers without structured output, such as vLLM on
+                    TPU); the grade is then read from the first {...} in the reply
   WORKERS           parallel requests (default 8)
 """
 import json, os, random, re, sys
@@ -109,8 +111,27 @@ RUBRIC = ("Grade the ANSWER to a question about the Bharatiya Nyaya Sanhita, 202
           "partial: right direction but missing a key point, or right substance with a wrong/missing sub-section.\n"
           "wrong: contradicts the reference or answers a different question.\n"
           "hallucinated: invents a section, punishment, definition or rule that is not in the reference, "
-          "or answers confidently when the reference says the BNS does not cover the question.\n")
+          "or answers confidently when the reference says the BNS does not cover the question.\n"
+          'Reply with JSON only: {"label": "<one of the four labels>", "reason": "<one sentence>"}\n')
 JUDGE_THINKING = os.getenv("JUDGE_THINKING") == "1"
+JUDGE_SCHEMA = os.getenv("JUDGE_SCHEMA", "1") != "0"
+
+def parse_grade(content):
+    """The JSON grade in a reply, also when it comes in a ```json fence, after a sentence or after thinking.
+    Tries each '{' in turn, so braces elsewhere in the reply don't break it; the first object with a label wins."""
+    content = (content or "").rsplit("</think>", 1)[-1]     # without a reasoning parser the thinking is in the reply
+    dec, first = json.JSONDecoder(), None
+    for m in re.finditer(r"\{", content):
+        try:
+            obj = dec.raw_decode(content, m.start())[0]
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and "label" in obj:
+            return obj
+        first = obj if first is None else first
+    if first is None:
+        raise json.JSONDecodeError("no JSON object in the reply", content, 0)
+    return first                                            # judge() reports it as a bad grade
 _client = None
 def judge(item, answer):
     """Grade one answer. Returns {"label", "reason"}; label is "error" if no valid grade came back after 3 tries."""
@@ -130,13 +151,14 @@ def judge(item, answer):
                 model=os.environ["JUDGE_MODEL"], temperature=0 if attempt == 0 else 0.3,
                 max_tokens=4096 if JUDGE_THINKING else 300,
                 messages=[{"role": "user", "content": msg}],
-                response_format={"type": "json_schema", "json_schema": {"name": "grade", "schema": schema}},
+                **({"response_format": {"type": "json_schema", "json_schema": {"name": "grade", "schema": schema}}}
+                   if JUDGE_SCHEMA else {}),
                 extra_body=None if JUDGE_THINKING else {"chat_template_kwargs": {"enable_thinking": False}})
         except Exception as e:                                   # still failing after the client's own retries
             return {"label": "error", "reason": f"{type(e).__name__}: {e}"[:200]}
         content = r.choices[0].message.content
         try:
-            g = json.loads(content or "")
+            g = parse_grade(content)
         except json.JSONDecodeError:
             err = f"no valid JSON (finish_reason={r.choices[0].finish_reason}, {len(content or '')} chars)"
             continue

@@ -164,7 +164,7 @@ def retrieve_facts(questions, chunks, sections, facts):
         best = {}                                             # section -> (score, fact index)
         for i, sc in enumerate(row):
             sec = facts[i]["section"]
-            if sc > best.get(sec, (-1e9, None))[0]:
+            if sc > best.get(sec, (float("-inf"), None))[0]:
                 best[sec] = (sc, i)
         named = [n for n in named_sections(q) if n in title]
         pinned += bool(named)
