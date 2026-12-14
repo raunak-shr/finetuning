@@ -57,7 +57,7 @@ ollama pull qwen3.5:4b       # keep num_ctx around 4096 to stay inside 4 GB
 | 3 | Parse BNS → IPC mapping | Laptop | `scripts/003_parse_mapping.py` | `data/interim/bns_ipc_map.jsonl` | Done |
 | 4 | Build fact inventory | Laptop (+ LLM) | `scripts/004_build_facts.py` | `data/interim/facts.jsonl` | Done |
 | 5 | Write and freeze eval set | You + Kaggle | `scripts/005a_eval_plan.py`, `005b_eval_draft.py`, `005c_eval_freeze.py`, `005d_metrics.py` | `data/eval/v3/plan.jsonl`, `data/eval/v3/review_v3.csv` → `data/eval/v3/eval.jsonl` | v3 frozen, 210 items (v1 retired, v2 replaced) |
-| 6 | Baselines (base, base + RAG) | Kaggle | `scripts/006_run_baseline.py`, `006b_retrieval_eval.py`, scored by `005d_metrics.py` | `results/base.jsonl`, `results/base_rag.jsonl`, a `.scored.jsonl` for each, `results/retrieval_eval.json` | Both baselines answered; judge not run yet |
+| 6 | Baselines (base, base + RAG) | Kaggle | `scripts/006a_retrieval_eval.py`, `006b_run_baseline.py`, scored by `005d_metrics.py` | `results/retrieval_eval.json`, `results/base.jsonl`, `results/base_rag.jsonl` (chunks), `results/base_rag_facts.jsonl` (facts), a `.scored.jsonl` for each | Closed-book and chunk RAG answered; fact RAG and judge not run yet |
 | 7 | Generate training Q&A | Laptop (debug) → Kaggle | — | `data/train/raw_qa.jsonl` | To do |
 | 8 | Filter, dedupe, fill gaps | Kaggle | — | `data/train/train.jsonl`, `val.jsonl` | To do |
 | 9 | QLoRA training | Kaggle | — | LoRA adapter | To do |
@@ -203,24 +203,26 @@ No v1 row was dropped in review: 132 were kept and 78 edited. 32 of the edits ad
 
 ### Step 6 — run the baselines
 
-`006_run_baseline.py` has a model answer the 210 eval questions, and `005d_metrics.py` scores the answers. The baselines are the untuned student, Qwen3.5 4B, answering from memory (`results/base.jsonl`) and with retrieved BNS sections (`results/base_rag.jsonl`). The fine-tuned setups in step 10 go through the same two scripts: 005d scores any file with one `{"id": "E001", "answer": "..."}` per line.
+`006b_run_baseline.py` has a model answer the 210 eval questions, and `005d_metrics.py` scores the answers. The baselines are the untuned student, Qwen3.5 4B, answering from memory (`results/base.jsonl`) and with retrieved BNS sections. The first RAG run searched chunks (`results/base_rag.jsonl`); the default now searches facts (`results/base_rag_facts.jsonl`), the method `006a_retrieval_eval.py` found best ([below](#comparing-retrieval-methods-006a)). The fine-tuned setups in step 10 go through the same scripts: 005d scores any file with one `{"id": "E001", "answer": "..."}` per line.
 
-On Kaggle, serve the student and have it answer:
+On Kaggle, serve the student on the first GPU, which leaves the second free for the retrieval model, and have it answer:
 
 ```bash
-vllm serve Qwen/Qwen3.5-4B --dtype half --max-model-len 8192 \
-    --tensor-parallel-size 2 --gpu-memory-utilization 0.9
+CUDA_VISIBLE_DEVICES=0 vllm serve Qwen/Qwen3.5-4B --dtype half --max-model-len 8192 \
+    --gpu-memory-utilization 0.9
 export LLM_BASE=http://localhost:8000/v1 LLM_MODEL=Qwen/Qwen3.5-4B
-python scripts/006_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl --limit 5
-python scripts/006_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl
-python scripts/006_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag.jsonl --rag
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl --limit 5
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base.jsonl
+python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag_facts.jsonl --rag
 ```
 
 `--limit 5` answers the first five questions as a test, and the full run then carries on from them. Each question goes to the model with a system prompt that asks for one to three sentences, a citation written as "Section <number>(<sub-section>) of the BNS", and a plain statement when the BNS doesn't cover the question. The format is described rather than shown with a real number, because small models copy example numbers. Thinking is off, temperature is 0, answers are capped at 400 tokens, and requests go out eight at a time.
 
-Each answer is written to the output file as it arrives, with the question ID and the model's name, so a stopped session loses nothing. Rerunning the same command resumes: answered questions are kept, and failed ones (and a half-written last line) are tried again. The script stops if the file holds answers from a different model, or answers written with `--rag` when this run is without it, or the other way round.
+Each answer is written to the output file as it arrives, with the question ID and the model's name, so a stopped session loses nothing. Rerunning the same command resumes: answered questions are kept, and failed ones (and a half-written last line) are tried again. The script stops if the file holds answers from a different model, answers written with `--rag` when this run is without it (or the other way round), or answers from the other retriever. Rows from the first RAG run have no `retriever` field and count as chunks.
 
-With `--rag` the 358 sections become 392 chunks: one per section, with long sections split at line breaks into parts of about 2,500 characters (S.2 alone is 12,700). Each question gets the 8 chunks closest to it by bge-m3 embedding, and the model is told to answer only from them. A question that names a BNS section, as all 20 section lookups do, gets that section first, because embedding models match numbers poorly. IPC sections and sections the BNS doesn't have, such as 420, don't count. Before answering, the script prints how often the gold section was among the chunks, per category, since RAG can't answer from a section it never sees. In the Kaggle run with bge-m3 that was 91.3% of the 195 answerable questions: 75% for scenarios, 88% for exceptions, 91% for punishments, 96% for definitions, and 100% for section lookups, reverse lookups and IPC confusion. TF-IDF in place of bge-m3 gets 86.7%. Each RAG row also lists the chunks it was given, and 005d reads that list (see below).
+With `--rag` the 358 sections become 392 chunks: one per section, with long sections split at line breaks into parts of about 2,500 characters (S.2 alone is 12,700). With `RETRIEVER=facts`, the default, bge-m3 searches the 1,316 facts from step 4, each prefixed with its section number and title. A section ranks by its best-matching fact, and for each of the top 8 sections the model gets the chunk that holds that fact, so a question about one of S.2's definitions gets the part of S.2 with that definition in it. `RETRIEVER=chunks` searches the chunks directly and gives the model the 8 closest, as the first RAG run did. 006a measured facts ahead of chunks with bge-m3: 93.7% recall at 8 against 90.3%. Either way the model is told to answer only from the text it gets.
+
+A question that names a BNS section, as all 20 section lookups do, gets that section first, because embedding models match numbers poorly. IPC sections and sections the BNS doesn't have, such as 420, don't count. Before answering, the script prints how often the gold section was among the retrieved text, per category, since RAG can't answer from a section it never sees. In the first Kaggle run (chunks, bge-m3) that was 91.3% of the 195 answerable questions: 75% for scenarios, 88% for exceptions, 91% for punishments, 96% for definitions, and 100% for section lookups, reverse lookups and IPC confusion. With TF-IDF in place of bge-m3, chunks get 86.7% and facts 85.6%. Each RAG row also lists the chunks it was given and the retriever, and 005d reads the chunk list (see below).
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -228,11 +230,13 @@ With `--rag` the 358 sections become 392 chunks: one per section, with long sect
 | `WORKERS` | 8 | parallel requests; use 1 for Ollama on the laptop |
 | `THINKING=1` | off | leaves Qwen3.5's thinking on and raises `MAX_TOKENS` to 4096. vLLM's `--max-model-len` must hold the prompt plus that. |
 | `MAX_TOKENS` | 400 | answer length limit |
-| `EMBED_MODEL` | `BAAI/bge-m3` | retriever for `--rag`, which needs `sentence-transformers`. `tfidf` needs no GPU or model download, only scikit-learn, which the project doesn't install: `uv run --with scikit-learn python scripts/006_run_baseline.py ...` |
-| `EMBED_DEVICE` | a GPU with 3 GB free, else CPU | vLLM started as above reserves 90% of each T4, so the embedder runs on CPU |
-| `TOP_K` | 8 | chunks per question; a prompt is about 1,100 tokens typically and 5,000 at most |
+| `RETRIEVER` | `facts` | `facts` searches the facts and gives one chunk per top section; `chunks` searches the chunks |
+| `FACTS` | `facts.jsonl` next to `sections.jsonl` | the facts file for `RETRIEVER=facts` |
+| `EMBED_MODEL` | `BAAI/bge-m3` | retrieval model for `--rag`, which needs `sentence-transformers`. `tfidf` needs no GPU or model download, only scikit-learn, which the project doesn't install: `uv run --with scikit-learn python scripts/006b_run_baseline.py ...` |
+| `EMBED_DEVICE` | a GPU with 3 GB free, else CPU | with vLLM on the first GPU as above, the embedder gets the second |
+| `TOP_K` | 8 | sections (`facts`) or chunks (`chunks`) per question; a prompt is about 1,100 tokens typically and 5,000 at most |
 
-Then score both runs. The judge is Gemma 4 12B, which is about 24 GB in fp16 and needs both T4s, so stop the Qwen server first:
+Then score the runs. The judge is Gemma 4 12B, which is about 24 GB in fp16 and needs both T4s, so stop the Qwen server first:
 
 ```bash
 vllm serve google/gemma-4-12B-it --dtype half --max-model-len 8192 \
@@ -242,6 +246,7 @@ python scripts/005c_eval_freeze.py --verify data/eval/v3/eval.jsonl
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --judgecheck
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base.jsonl --judge
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base_rag.jsonl --judge
+python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base_rag_facts.jsonl --judge
 ```
 
 Without `--judge`, 005d gives only the rule-based columns and needs no server, so it also runs on the laptop.
@@ -269,25 +274,25 @@ Check the judge before trusting it. `--judgecheck` builds 53 answers whose grade
 
 Each scoring run writes a `.scored.jsonl` next to the answers (`results/base.scored.jsonl`) with one row per question: the columns above, the sections cited, the guessed sections (`stray`), for unanswerable questions the guessed sections that weren't retrieved (`invented`) and the sections claimed to apply (`claims_section`), `false_refusal` (said "not covered" on an answerable question and missed the section), and the judge's label and reason. A question with no answer in the file is scored as an empty answer.
 
-#### Comparing retrieval methods (006b)
+#### Comparing retrieval methods (006a)
 
-`006b_retrieval_eval.py` measures how well each retrieval method finds the gold section, with no LLM involved, before any of them is built into 006:
+`006a_retrieval_eval.py` measures how well each retrieval method finds the gold section, with no LLM involved, before any of them is built into 006b. On Kaggle with bge-m3 it found facts ahead of chunks at recall@8, 93.7% against 90.3%, so 006b now searches facts by default.
 
 ```bash
-python scripts/006b_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl
-python scripts/006b_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl --hyde
+python scripts/006a_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl
+python scripts/006a_retrieval_eval.py data/eval/v3/eval.jsonl data/interim/sections.jsonl data/interim/facts.jsonl --hyde
 ```
 
 | Method | How it ranks sections |
 |---|---|
-| dense-chunks | bge-m3 over the 392 chunks, as 006 `--rag` does |
-| dense-facts | bge-m3 over the 1,316 facts from step 4, each prefixed with its section and title; a section scores as its best fact |
+| dense-chunks | bge-m3 over the 392 chunks, as 006b `--rag` does with `RETRIEVER=chunks` |
+| dense-facts | bge-m3 over the 1,316 facts from step 4, each prefixed with its section and title; a section scores as its best fact. 006b's default. |
 | bm25 | keyword search over the chunks |
 | hybrid | reciprocal rank fusion of the three above |
 | hybrid+rerank | bge-reranker-v2-m3 re-orders hybrid's top 30, reading each section's best chunk |
 | +hyde | with `--hyde`, an LLM first rewrites each question as the statute text that would answer it, and that rewrite is searched too |
 
-Every method puts a section the question names first, using 005d's citation parser as 006 does. The script prints recall at 1, 3, 5 and 8 over the 175 questions that aren't section lookups (those are always found, since they are pinned), with scenarios separately, then recall at 8 per category. `results/retrieval_eval.json` has each question's rank of its gold section under each method. Recall here counts sections, but 006 hands the model 8 chunks, and a long section's parts can take several of them, so 006's own figure for the same method can be a little lower.
+Every method puts a section the question names first, using 005d's citation parser as 006b does. The script prints recall at 1, 3, 5 and 8 over the 175 questions that aren't section lookups (those are always found, since they are pinned), with scenarios separately, then recall at 8 per category. `results/retrieval_eval.json` has each question's rank of its gold section under each method. Recall here counts sections. With `RETRIEVER=facts` 006b gives one chunk per section, so its printed figure matches dense-facts once the 20 section lookups are added back: with TF-IDF, 84.0% of 175 here is 85.6% of 195 there. With `RETRIEVER=chunks` a long section's parts can take several of the 8 slots, so 006b's figure can be a little lower than dense-chunks.
 
 `--hyde` needs `LLM_BASE` and `LLM_MODEL`. The first rewrite is sent alone, so a server that isn't up stops the run straight away; later failed rewrites fall back to the question. Both models (bge-m3 and the reranker) go on a GPU with 3 GB free, else the CPU, where the reranker is slow. A vLLM server started with `--gpu-memory-utilization 0.9` leaves no GPU that free, so for `--hyde` start it lower, such as 0.6. `EMBED_MODEL=tfidf RERANK_MODEL=none` is a dry run with no GPU; with it, hybrid found the gold section in the top 8 for 86.3% of the 175 questions.
 
