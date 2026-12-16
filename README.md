@@ -148,12 +148,12 @@ python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/section
 python scripts/006b_run_baseline.py data/eval/v3/eval.jsonl data/interim/sections.jsonl results/base_rag.jsonl --rag
 ```
 
-Then score the runs. The judge is Gemma 4 12B, which is about 24 GB in fp16 and needs both T4s, so stop the Qwen server first:
+Then score the runs. The judge is Mistral-Small-24B-Instruct-2501 in 4-bit AWQ, about 14 GB across both T4s, so stop the Qwen server first:
 
 ```bash
-vllm serve google/gemma-4-12B-it --dtype half --max-model-len 8192 \
-    --tensor-parallel-size 2 --gpu-memory-utilization 0.9
-export JUDGE_BASE=http://localhost:8000/v1 JUDGE_MODEL=google/gemma-4-12B-it
+vllm serve stelterlab/Mistral-Small-24B-Instruct-2501-AWQ --served-model-name judge --port 8001 \
+    --quantization awq --dtype half --tensor-parallel-size 2 --max-model-len 4096 --gpu-memory-utilization 0.9
+export JUDGE_BASE=http://localhost:8001/v1 JUDGE_MODEL=judge
 python scripts/005c_eval_freeze.py --verify data/eval/v3/eval.jsonl
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl --judgecheck
 python scripts/005d_metrics.py data/eval/v3/eval.jsonl results/base.jsonl --judge
@@ -174,10 +174,10 @@ These picks may change until the experiment is complete.
 | **Generator** (fact splitting, Q&A) | A Qwen ~27B instruct in 4-bit AWQ/GPTQ, such as [Qwen3.5-27B-GPTQ-Int4](https://huggingface.co/Qwen/Qwen3.5-27B-GPTQ-Int4) | Kaggle, vLLM on both T4s |
 | **Student** (the model being fine-tuned) | [Qwen3.5 4B instruct](https://huggingface.co/Qwen/Qwen3.5-4B) | Kaggle, Unsloth |
 | **Eval drafting** (eval Q&A pairs, [step 5](#step-5--plan-draft-and-freeze-the-eval-set)) | [Mistral-7B-Instruct-v0.3](https://huggingface.co/mistralai/Mistral-7B-Instruct-v0.3), fp16 | Kaggle, vLLM on both T4s |
-| **Judge** | [Gemma 4 12B](https://huggingface.co/google/gemma-4-12B-it) | Kaggle, vLLM |
+| **Judge** | [Mistral-Small-24B-Instruct-2501](https://huggingface.co/mistralai/Mistral-Small-24B-Instruct-2501), 4-bit AWQ ([stelterlab/Mistral-Small-24B-Instruct-2501-AWQ](https://huggingface.co/stelterlab/Mistral-Small-24B-Instruct-2501-AWQ)) | Kaggle, vLLM on both T4s |
 | **Embeddings** (RAG, dedup, leak check) | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) | Kaggle or laptop |
 
-The judge and the eval drafter come from different families than the Qwen generator. Test the judge on about 20 items in fp16 before relying on it.
+The judge and the eval drafter come from different families than the Qwen generator and student. Gemma 3 and 4 don't work on T4s: Gemma 4's kernels need more shared memory than a T4 has, and Gemma 3 breaks in fp16, the only half precision a T4 has. Gemma 3 27B would suit a TPU v5e-8, which runs bf16. The judge passed `--judgecheck` at 92% (54 of 59).
 
 ## Evaluation
 
@@ -198,15 +198,15 @@ The eval set has 210 questions across all 20 chapters, each checked against the 
 
 ### Results
 
-| Setup | Section match | Judge: correct | Hallucinated | Refusal accuracy |
+| Setup | Section match | Judge score | Hallucinated | Refusal accuracy |
 |---|---|---|---|---|
-| Base | 0.6% | | | 4 of 15 |
-| Base + RAG | 90.9% | | | 15 of 15 |
+| Base | 0.6% | 5.0% | 77.6% | 4 of 15 |
+| Base + RAG | 90.9% | 70.5% | 13.8% | 15 of 15 |
 | Fine-tuned | | | | |
 | Fine-tuned + RAG | | | | |
 | RAFT + RAG | | | | |
 
-Section match is 005d's sect hit over the 175 questions that aren't section lookups, from run 2 (`results/base.scored.jsonl`, and `results/base_rag.scored.jsonl` with RAG searching facts). The judge hasn't run yet. Run 1, with RAG searching chunks, scored 0.6% and 3 of 15 from memory and 88.0% and 15 of 15 with RAG; [docs/baselines.md](docs/baselines.md#results-so-far) has both runs in full.
+Section match is 005d's sect hit over the 175 questions that aren't section lookups, from run 2 (`results/base.scored.jsonl`, and `results/base_rag.scored.jsonl` with RAG searching facts). Judge score is the average over all 210 answers of correct = 1, partial = 0.5, wrong and hallucinated = 0; Hallucinated is the share the judge marked hallucinated, which moves with the judge's wording even when the score doesn't, so read it loosely. Run 1, with RAG searching chunks, scored 0.6% and 3 of 15 from memory and 88.0% and 15 of 15 with RAG; [docs/baselines.md](docs/baselines.md#results-so-far) has both runs in full.
 
 ## Training defaults (step 9)
 

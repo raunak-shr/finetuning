@@ -56,7 +56,7 @@ Run 2's 94.4% is what 006a measured for dense-facts over the same 195 questions.
 
 ## Results so far
 
-The rule-based columns from 005d, over the 175 questions that aren't section lookups, and refusals on the 15 unanswerable ones. The judge hasn't run yet.
+The rule-based columns from 005d, over the 175 questions that aren't section lookups, and refusals on the 15 unanswerable ones. The judge columns (Mistral-Small-24B AWQ, run 2 only) grade all 210 answers.
 
 | Run | Answers | sect hit | clean | exact | refusal |
 |---|---|---|---|---|---|
@@ -64,6 +64,13 @@ The rule-based columns from 005d, over the 175 questions that aren't section loo
 | 1 | RAG, chunks | 88.0% | 76.0% | 80.6% | 15 of 15 |
 | 2 | from memory | 0.6% | 0.0% | 0.0% | 4 of 15 |
 | 2 | RAG, facts | 90.9% | 77.7% | 81.7% | 15 of 15 |
+
+| Run 2 | judge | halluc | correct | partial | wrong | hallucinated |
+|---|---|---|---|---|---|---|
+| from memory | 5.0% | 77.6% | 6 | 9 | 32 | 163 |
+| RAG, facts | 70.5% | 13.8% | 124 | 48 | 9 | 29 |
+
+With RAG the judge score by category is 57% for definitions, 58% for exceptions, 62.5% for scenarios, 67% for reverse lookups, 74% for IPC confusion, 82.5% for section lookups, 85% for punishments and 93% for unanswerable questions. The model cites the right section on 91% of questions but is fully correct on 59%: with the right text in front of it, it still gets definitions, exceptions and scenarios wrong, which is what fine-tuning and RAFT have to fix. With 21 to 40 questions per category, one or two answers move a category by 3 to 8 points. The hallucinated share depends on the judge's wording: the rubric change for refusals moved the closed-book run from 58% to 78% hallucinated while its score stayed at 5%, because the judge moved answers between wrong and hallucinated, both worth 0.
 
 From memory, the model almost never cites the right BNS section. Temperature is 0, yet 16 of the 210 closed-book answers differ between the two runs.
 
