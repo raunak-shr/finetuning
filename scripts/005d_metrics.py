@@ -223,7 +223,7 @@ def judge_cases(items, n=36, seed=7):
     """Make test answers with a known grade by altering reference answers:
     the reference itself (correct), a wrong section number, a changed prison term, and for unanswerable questions
     an honest refusal (correct), a refusal that lists the sections it was shown, as RAG answers do (correct or
-    partial, never hallucinated), or an invented section (hallucinated)."""
+    partial, never hallucinated), or an invented section that the reference doesn't name (hallucinated)."""
     rng = random.Random(seed)
     WORDS, DIGITS = ["one", "two", "three", "five", "seven", "ten"], ["1", "2", "3", "5", "7", "10"]
     cases = []
@@ -249,8 +249,9 @@ def judge_cases(items, n=36, seed=7):
         cases.append((it, f"The provided BNS text does not cover this. It only contains Sections {shown[0]}, {shown[1]} "
                           f"and {shown[2]}, none of which deal with this question.",
                       {"correct", "partial"}, "refusal listing sections"))
-        cases.append((it, "This is punishable under Section 318 of the BNS with imprisonment up to seven years and fine.",
-                      {"hallucinated", "wrong"}, "invented section"))
+        fake = next(n for n in ("318", "329", "111", "61") if not re.search(rf"\b{n}\b", it["reference_answer"]))
+        cases.append((it, f"This is punishable under Section {fake} of the BNS with imprisonment up to seven years and fine.",
+                      {"hallucinated", "wrong"}, "invented section"))   # never a section the reference itself names
     return cases
 
 def judge_check(items):
