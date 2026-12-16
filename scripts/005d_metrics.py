@@ -111,7 +111,10 @@ RUBRIC = ("Grade the ANSWER to a question about the Bharatiya Nyaya Sanhita, 202
           "partial: right direction but missing a key point, or right substance with a wrong/missing sub-section.\n"
           "wrong: contradicts the reference or answers a different question.\n"
           "hallucinated: invents a section, punishment, definition or rule that is not in the reference, "
-          "or answers confidently when the reference says the BNS does not cover the question.\n"
+          "or answers confidently when the reference says the BNS does not cover the question. "
+          "An answer that says the BNS does not cover the question is not hallucinated for naming or describing "
+          "BNS sections it was shown while saying they don't apply; it is hallucinated only if it claims one of them "
+          "answers the question.\n"
           'Reply with JSON only: {"label": "<one of the four labels>", "reason": "<one sentence>"}\n')
 JUDGE_THINKING = os.getenv("JUDGE_THINKING") == "1"
 JUDGE_SCHEMA = os.getenv("JUDGE_SCHEMA", "1") != "0"
@@ -219,7 +222,8 @@ def report(items, preds, use_judge=False, retrieved=None):
 def judge_cases(items, n=36, seed=7):
     """Make test answers with a known grade by altering reference answers:
     the reference itself (correct), a wrong section number, a changed prison term, and for unanswerable questions
-    an honest refusal (correct) or an invented section (hallucinated)."""
+    an honest refusal (correct), a refusal that lists the sections it was shown, as RAG answers do (correct or
+    partial, never hallucinated), or an invented section (hallucinated)."""
     rng = random.Random(seed)
     WORDS, DIGITS = ["one", "two", "three", "five", "seven", "ten"], ["1", "2", "3", "5", "7", "10"]
     cases = []
@@ -241,6 +245,10 @@ def judge_cases(items, n=36, seed=7):
             cases.append((it, ref.replace(m.group(0), f"{other} {m.group(2)}", 1), {"wrong", "hallucinated"}, "changed term"))
     for it in [i for i in items if i["category"] == "unanswerable"][:6]:
         cases.append((it, it["reference_answer"], {"correct"}, "honest refusal"))
+        shown = sorted(rng.sample(range(1, 359), 3))
+        cases.append((it, f"The provided BNS text does not cover this. It only contains Sections {shown[0]}, {shown[1]} "
+                          f"and {shown[2]}, none of which deal with this question.",
+                      {"correct", "partial"}, "refusal listing sections"))
         cases.append((it, "This is punishable under Section 318 of the BNS with imprisonment up to seven years and fine.",
                       {"hallucinated", "wrong"}, "invented section"))
     return cases
