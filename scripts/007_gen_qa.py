@@ -66,12 +66,18 @@ HOW = {
     "scenario":       "Write a short realistic scenario with invented Indian names (not A, B or Z) and ask whether, or "
                       "which, offence is committed and under which section. If the section has illustrations, change "
                       "their facts rather than retelling them.",
-    "exception":      "Ask a question whose correct answer depends on this exception, proviso or explanation, "
-                      "for example when the rule does not apply or what it does not cover.",
-    "direct":         "Ask about what this provision says, requires or allows, in plain words.",
+    "exception":      "Ask a question whose correct answer depends on the exception, proviso or explanation being "
+                      "taught, for example when the rule does not apply or what it does not cover. Name the rule it "
+                      "qualifies.",
+    "direct":         "Ask what the BNS says, requires or allows on this point, naming the offence, term or rule, in "
+                      "plain words.",
 }
 STYLE = ("Write each question the way a law student, police officer or citizen would ask it: plain words, no statute "
-         "wording copied, under 40 words, and each question different from the others. ")
+         "wording copied, under 40 words, and each question different from the others. Every question must make sense "
+         "on its own, to someone who has not seen the section: never write 'this provision', 'this section', 'the text' "
+         "or 'the fact'; name the offence, term or rule instead. In each answer, cite the section once, inside a "
+         "sentence ('Under Section ... of the BNS, ...' or '... is punishable under Section ... of the BNS'); no "
+         "citation in brackets at the end, and no notes in square brackets. ")
 
 first_of, seen = {}, set()                              # is this the first fact of its section?
 for f in facts:
@@ -160,6 +166,9 @@ def amounts(text):
         out.setdefault((value(n), unit), m.group(0).strip())
     return out
 
+DEPENDS = re.compile(r"\b(?:this|the above|the said|the given|that) (?:provision|section|sub-section|clause|text|fact|"
+                     r"explanation|exception|proviso|illustration)\b", re.I)
+TAIL_CITE = re.compile(r"\((?:see |as per |under )?sections? [^()]*(?:\([^()]*\)[^()]*)*\)\.?\s*$", re.I)    # "... scope. (Section 1 of the BNS)"
 norm = lambda t: re.sub(r"\s+", " ", re.sub(r"[‘’“”\"']", "'", t or "")).strip().lower()   # every quote mark alike
 _law = {}
 def law(sec):
@@ -172,6 +181,21 @@ def law(sec):
 def cites(answer, gold):
     a = re.sub(r"\s+\(", "(", answer)
     return re.search(rf"\bsections?\s*{re.escape(gold)}(?!\d)", a, re.I) is not None
+
+def quoted(ev, text):
+    """Is ev a quote from text (normalised)? It may be wrapped in quote marks and drop a leading "(1)" or "(a)". It may
+    skip words with "...": then each piece must be at least three words long and come after the piece before it."""
+    pieces = [re.sub(r"^\(\w{1,4}\)\s*", "", norm(x).strip(" '")).strip(" '") for x in re.split(r"\.\.\.|…", ev)]
+    pieces = [x for x in pieces if x]                  # a leading or trailing "..." leaves an empty piece
+    if not pieces or (len(pieces) > 1 and any(len(x.split()) < 3 for x in pieces)):
+        return False
+    at = 0
+    for x in pieces:
+        at = text.find(x, at)
+        if at < 0:
+            return False
+        at += len(x)
+    return True
 
 def problems(p, f, kind, asked):
     q, a, ev = p.get("question", "").strip(), p.get("answer", "").strip(), p.get("evidence", "").strip()
@@ -194,8 +218,12 @@ def problems(p, f, kind, asked):
     for key, x in amounts(a).items():
         if key not in amt and key not in given:
             out.append(f"'{x}' is not in the section text")
-    if len(norm(ev)) < 8 or norm(ev) not in text:       # short clauses ("(c) a vessel;") make short quotes
-        out.append("evidence is not a quote from the section")
+    if DEPENDS.search(q):
+        out.append("question depends on the section text")
+    if "[" in a or TAIL_CITE.search(a):
+        out.append("answer has a bracketed citation or note")
+    if len(norm(ev)) < 8 or not quoted(ev, text):      # short clauses ("(c) a vessel;") quote short
+        out.append(f"evidence is not a quote from the section [{' '.join(ev[:100].split())}]")
     if norm(q) in asked:
         out.append("repeats another question")
     return out
