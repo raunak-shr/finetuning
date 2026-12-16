@@ -30,6 +30,7 @@ session is removed, and so are the pairs of any fact without a finished log line
 import importlib.util, json, os, re, sys, threading, time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from difflib import SequenceMatcher
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("metrics", os.path.join(HERE, "005d_metrics.py"))
@@ -59,7 +60,8 @@ HOW = {
                       "now found. The answer says it is now this BNS section, and may mention the IPC section once.",
     "definition":     "Ask what the term or concept means under the BNS, or what must be proven for it. "
                       "The answer gives the definition faithfully.",
-    "punishment":     "Ask what punishment the BNS prescribes for this conduct, naming the conduct, not a section number. "
+    "punishment":     "Ask what punishment the BNS prescribes for the conduct in the fact, describing that conduct in "
+                      "the question rather than naming a section number. "
                       "The answer states the punishment exactly: kind of imprisonment, minimum and maximum term, fine, "
                       "death or life where given.",
     "reverse_lookup": "Describe the conduct in everyday words and ask which BNS section deals with it.",
@@ -175,26 +177,31 @@ def law(sec):
     """What a section's text allows an answer to contain: its amounts, the sections it refers to, its normalised text."""
     if sec not in _law:
         text = sections[sec]["text"]
-        _law[sec] = (amounts(text), {int(b) for b in metrics.bases(metrics.cited(text))} | {sec}, norm(text))
+        _law[sec] = (amounts(text), {int(b) for b in metrics.bases(metrics.cited(text))} | {sec}, words(text))
     return _law[sec]
 
 def cites(answer, gold):
     a = re.sub(r"\s+\(", "(", answer)
     return re.search(rf"\bsections?\s*{re.escape(gold)}(?!\d)", a, re.I) is not None
 
+def words(t):
+    """Lowercase words in order, without punctuation, dashes or labels such as (1), (a) or (iv) anywhere: the Act
+    writes "committed by -\n(a) any citizen", a model quoting it writes "committed by any citizen"."""
+    return re.findall(r"[a-z0-9]+", re.sub(r"\(\w{1,4}\)", " ", (t or "").lower()))
+
 def quoted(ev, text):
-    """Is ev a quote from text (normalised)? It may be wrapped in quote marks and drop a leading "(1)" or "(a)". It may
-    skip words with "...": then each piece must be at least three words long and come after the piece before it."""
-    pieces = [re.sub(r"^\(\w{1,4}\)\s*", "", norm(x).strip(" '")).strip(" '") for x in re.split(r"\.\.\.|…", ev)]
-    pieces = [x for x in pieces if x]                  # a leading or trailing "..." leaves an empty piece
-    if not pieces or (len(pieces) > 1 and any(len(x.split()) < 3 for x in pieces)):
+    """Is ev a quote from text (the section's words())? Quote marks, punctuation and labels don't matter. It may skip
+    words with "...": then each piece must be at least three words long and come after the piece before it. A piece of
+    ten words or more may differ in up to a tenth of its words, if the rest is one unbroken run of the Act's words."""
+    pieces = [w for w in (words(x) for x in re.split(r"\.\.\.|…", ev)) if w]   # "..." at either end leaves an empty piece
+    if not pieces or (len(pieces) > 1 and any(len(w) < 3 for w in pieces)):
         return False
     at = 0
-    for x in pieces:
-        at = text.find(x, at)
-        if at < 0:
+    for w in pieces:
+        m = SequenceMatcher(None, text, w, autojunk=False).find_longest_match(at, len(text), 0, len(w))
+        if m.size < (len(w) - len(w) // 10 if len(w) >= 10 else len(w)):
             return False
-        at += len(x)
+        at = m.a + m.size
     return True
 
 def problems(p, f, kind, asked):
@@ -222,6 +229,10 @@ def problems(p, f, kind, asked):
         out.append("question depends on the section text")
     if "[" in a or TAIL_CITE.search(a):
         out.append("answer has a bracketed citation or note")
+    if re.search(r"\bevidence\b|\*\*", a, re.I):         # "**Evidence**: 'It shall come...'" belongs in the evidence field
+        out.append("answer quotes its evidence")
+    if kind == "section_lookup" and f["section"] not in {int(b) for b in metrics.bases(metrics.cited(q))}:
+        out.append("section lookup does not name its section")
     if len(norm(ev)) < 8 or not quoted(ev, text):      # short clauses ("(c) a vessel;") quote short
         out.append(f"evidence is not a quote from the section [{' '.join(ev[:100].split())}]")
     if norm(q) in asked:
@@ -258,7 +269,9 @@ def ask(f, kinds):
               + f"\nWrite {len(kinds)} question-answer pairs about this fact, one per task, in this order:\n"
               + "\n".join(tasks)
               + f"\n\n{STYLE}Each answer cites only the section it is told to, plus any section the text itself refers to. "
-                "'evidence' is a short verbatim quote (10-40 words) from the section text that supports the answer.")
+                "'evidence' is a short verbatim quote (10-40 words) from the section text that supports the answer. "
+                "Keep the quote out of the answer: the answer is what a student would say, with no 'Evidence:' label, "
+                "no quote of the section and no bold text.")
     schema = {"type": "object", "required": ["pairs"], "properties": {"pairs": {
         "type": "array", "minItems": len(kinds), "maxItems": len(kinds),
         "items": {"type": "object", "required": ["question", "answer", "evidence"], "properties": {
