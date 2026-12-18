@@ -15,6 +15,7 @@ Every pair is checked, and the failed ones are asked for again (MAX_TRIES reques
   the answer must cite the fact's section; it may cite no other BNS section except ones the section text refers to;
   the question must not name a BNS section (except section lookups); prison terms and fines must be in the section text;
   the evidence must be a verbatim quote from the section; no two questions for a fact may be the same.
+An IPC question that still doesn't mention the IPC on the last try, but passes everything else, is kept as a plain one.
 Pairs still failing after the last try are dropped and logged; step 8 regenerates facts left with too few.
 
 Talks to any OpenAI-compatible server: LLM_BASE, LLM_MODEL (Qwen3-32B-AWQ on both T4s on Kaggle).
@@ -56,8 +57,9 @@ for r in (json.loads(l) for l in open(map_path, encoding="utf-8")):
 # ---------- Which questions each fact gets ----------
 HOW = {
     "section_lookup": "Ask what Section {sec} of the BNS deals with. The answer gives its subject in one or two sentences.",
-    "ipc_confusion":  "Someone still thinks in IPC numbers: ask, naming IPC Section {ipc}, where that offence or rule is "
-                      "now found. The answer says it is now this BNS section, and may mention the IPC section once.",
+    "ipc_confusion":  "Someone still thinks in IPC numbers: ask where 'IPC Section {ipc}' is now found in the BNS, "
+                      "using the words 'IPC Section {ipc}' in the question. The answer names the BNS section that "
+                      "replaced it, states the rule in a sentence, and may mention the IPC section once.",
     "definition":     "Ask what the term or concept means under the BNS, or what must be proven for it. "
                       "The answer gives the definition faithfully.",
     "punishment":     "Ask what punishment the BNS prescribes for the conduct in the fact, describing that conduct in "
@@ -217,7 +219,7 @@ def problems(p, f, kind, asked):
         out.append(f"answer cites other sections {other}")
     if len(q) > 300 or len(q) < 15:
         out.append("question length")
-    if len(a) < 40:
+    if len(a) < 60:                                    # "This is covered under Section 1(3) of the BNS." teaches no rule
         out.append("answer too short")
     # An answer may repeat a scenario's invented facts ("Ravi, 25 years old, took Rs. 40,000"); a punishment answer's
     # terms must all come from the section, whatever its question says.
@@ -229,8 +231,10 @@ def problems(p, f, kind, asked):
         out.append("question depends on the section text")
     if "[" in a or TAIL_CITE.search(a):
         out.append("answer has a bracketed citation or note")
-    if re.search(r"\bevidence\b|\*\*", a, re.I):         # "**Evidence**: 'It shall come...'" belongs in the evidence field
+    if re.search(r"\bevidence\W{0,3}:|\*\*", a, re.I):   # the label "**Evidence**: '...'"; S.2 defines "evidence" itself
         out.append("answer quotes its evidence")
+    if kind == "ipc_confusion" and not re.search(r"\bIPC\b|Indian Penal Code", q, re.I):
+        out.append("IPC question does not mention the IPC")
     if kind == "section_lookup" and f["section"] not in {int(b) for b in metrics.bases(metrics.cited(q))}:
         out.append("section lookup does not name its section")
     if len(norm(ev)) < 8 or not quoted(ev, text):      # short clauses ("(c) a vessel;") quote short
@@ -270,6 +274,7 @@ def ask(f, kinds):
               + "\n".join(tasks)
               + f"\n\n{STYLE}Each answer cites only the section it is told to, plus any section the text itself refers to. "
                 "'evidence' is a short verbatim quote (10-40 words) from the section text that supports the answer. "
+                "Every answer states the rule itself in a full sentence, not only where it is found. "
                 "Keep the quote out of the answer: the answer is what a student would say, with no 'Evidence:' label, "
                 "no quote of the section and no bold text.")
     schema = {"type": "object", "required": ["pairs"], "properties": {"pairs": {
@@ -303,17 +308,21 @@ def generate(f):
         still = []
         for kind, p in zip(need, pairs + [{}] * (len(need) - len(pairs))):
             issues = problems(p, f, kind, asked)
+            as_kind = kind
+            if issues == ["IPC question does not mention the IPC"] and attempt == MAX_TRIES - 1:
+                issues, as_kind = [], "direct"   # a good question that ignores the IPC: keep it as a plain one
             if issues:
                 still.append(kind)
                 last_issues[kind] = issues
             else:
                 asked.add(norm(p["question"]))
-                kept.append({"kind": kind, **{k: p[k].strip() for k in ("question", "answer", "evidence")}})
+                kept.append({"kind": as_kind, "gold": gold_of(f, kind),     # the citation it was checked against
+                             **{k: p[k].strip() for k in ("question", "answer", "evidence")}})
                 last_issues.pop(kind, None)
         need = still
     rows = [{"id": f"{f['id']}-Q{k}", "fact_id": f["id"], "section": f["section"], "type": p["kind"],
              "question": p["question"], "answer": p["answer"], "evidence": p["evidence"],
-             "gold": gold_of(f, p["kind"]), "model": MODEL} for k, p in enumerate(kept, 1)]
+             "gold": p["gold"], "model": MODEL} for k, p in enumerate(kept, 1)]
     log = {"fact_id": f["id"], "kept": len(rows), "dropped": need, "issues": {k: last_issues.get(k) for k in need},
            "tokens": tokens}
     if err and not rows:
